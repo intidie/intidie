@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="416" height="212" viewBox="0 0 416 212" role="img" aria-label="Índice de Desviación Contractual: DataJam Bogotá 2026: 20 localidades, PCA y panel.">
+<title>Índice de Desviación Contractual</title>
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22163a"/><stop offset="1" stop-color="#0d1117"/></linearGradient>
+<clipPath id="k"><rect x="1" y="1" width="414" height="210" rx="14"/></clipPath></defs>
+<style>text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif}
+.m{font-family:ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace}
+.dr{stroke-dasharray:1;stroke-dashoffset:1;animation:dr 1.6s cubic-bezier(.65,0,.35,1) .3s forwards}
+@keyframes dr{to{stroke-dashoffset:0}}
+.fi{opacity:0;animation:fi .5s ease-out both}
+@keyframes fi{to{opacity:1}}
+.pl{animation:pl 2.6s ease-in-out infinite}
+@keyframes pl{0%,100%{opacity:.14}50%{opacity:.3}}
+.c{opacity:0;animation:fi .3s ease-out both}</style>
+<g clip-path="url(#k)"><rect width="416" height="212" fill="#0d1117"/><rect width="416" height="120" fill="url(#g)"/><line x1="30" y1="108" x2="390" y2="108" stroke="#ffffff" stroke-opacity=".15"/><line x1="30" y1="14" x2="30" y2="108" stroke="#ffffff" stroke-opacity=".15"/><text class="m" x="388" y="102" font-size="9" fill="#8b949e" text-anchor="end">PC1</text><text class="m" x="36" y="22" font-size="9" fill="#8b949e">PC2</text><circle class="c" style="animation-delay:0.15s" cx="186.2" cy="66.9" r="7.6" fill="#a371f7" fill-opacity=".7"/><circle class="c" style="animation-delay:0.20s" cx="190.4" cy="63.5" r="5.9" fill="#a371f7" fill-opacity=".7"/><circle class="c" style="animation-delay:0.25s" cx="103.2" cy="63.8" r="6.1" fill="#a371f7" fill-opacity=".7"/><circle class="c" style="animation-delay:0.30s" cx="291.8" cy="36.2" r="4.5" fill="#d29922" fill-opacity=".7"/><circle class="c" style="animation-delay:0.35s" cx="74.1" cy="83.4" r="6.5" fill="#a371f7" fill-opacity=".7"/><circle class="c" style="animation-delay:0.40s" cx="59.0" cy="94.8" r="7.8" fill="#a371f7" fill-opacity=".7"/><circle class="c" style="animation-delay:0.45s" cx="248.7" cy="70.6" r="3.8" fill="#a371f7" fill-opacity=".7"/><circle class="c" style="animation-delay:0.50s" cx="50.7" cy="64.9" r="3.3" fill="#a371f7" fill-opacity=".7"/><circle class="c" style="animation-delay:0.55s" cx="105.0" cy="46.0" r="3.2" fill="#a371f7" fill-opacity=".7"/><circle class="c" style="animation-delay:0.60s" cx="189.8" cy="59.1" r="7.2" fill="#a371f7" fill-opacity=".7"/><circle class="c" style="animation-delay:0.65s" cx="206.9" cy="72.3" r="5.5" fill="#a371f7" fill-opacity=".7"/><circle class="c" style="animation-delay:0.70s" cx="251.4" cy="60.2" r="4.4" fill="#d29922" fill-opacity=".7"/><circle class="c" style="animation-delay:0.75s" cx="355.3" cy="95.7" r="7.2" fill="#a371f7" fill-opacity=".7"/><circle class="c" style="animation-delay:0.80s" cx="265.4" cy="50.8" r="4.1" fill="#a371f7" fill-opacity=".7"/><circle class="c" style="animation-delay:0.85s" cx="135.6" cy="34.6" r="6.8" fill="#a371f7" fill-opacity=".7"/><circle class="c" style="animation-delay:0.90s" cx="170.1" cy="85.9" r="4.9" fill="#a371f7" fill-opacity=".7"/><circle class="c" style="animation-delay:0.95s" cx="343.0" cy="85.9" r="3.0" fill="#d29922" fill-opacity=".7"/><circle class="c" style="animation-delay:1.00s" cx="111.0" cy="90.1" r="5.3" fill="#a371f7" fill-opacity=".7"/><circle class="c" style="animation-delay:1.05s" cx="349.9" cy="56.2" r="3.4" fill="#a371f7" fill-opacity=".7"/><circle class="c" style="animation-delay:1.10s" cx="241.1" cy="81.4" r="4.3" fill="#a371f7" fill-opacity=".7"/></g>
+<rect x=".5" y=".5" width="415" height="211" rx="14" fill="none" stroke="#262c36"/>
+<text x="24" y="154" font-size="18" font-weight="700" fill="#e6edf3">Índice de Desviación Contractual</text>
+<text class="m" x="392" y="153" font-size="11.5" fill="#8b949e" text-anchor="end">equipo</text>
+<text x="24" y="178" font-size="13" fill="#8b949e">DataJam Bogotá 2026: 20 localidades, PCA y panel.</text>
+
+</svg>
