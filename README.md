@@ -45,5 +45,7 @@
 <h3 align="center">Métodos y herramientas</h3>
 
 <p align="center">
-  <img src="assets/stack.svg" width="846" alt="Estadística, finanzas cuantitativas, software e inteligencia artificial">
+  <img src="assets/stack.svg" width="846" alt="Estadística, finanzas, software e inteligencia artificial, junto a un caballo que galopa dibujado con puntos">
 </p>
+
+<p align="center"><sub>El caballo sale de las fotos de Eadweard Muybridge de 1878, de dominio público.</sub></p>

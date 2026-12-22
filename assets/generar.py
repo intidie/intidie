@@ -4,6 +4,7 @@ Los gráficos son ilustrativos: no muestran resultados ni datos reales.
 """
 import math
 import random
+import re
 from html import escape
 from pathlib import Path
 
@@ -37,15 +38,9 @@ def svg(name, w, h, title, body, css=""):
         f'<rect x=".5" y=".5" width="{w-1}" height="{h-1}" rx="13.5" fill="none" stroke="{LINE}"/></svg>\n', encoding="utf-8")
 
 
-def chips(x, y, items, color, start=0.0, size=11.5):
-    out = []
-    for i, s in enumerate(items):
-        w = round(sum(.30 if c in "iljtfrI ·-." else .82 if c in "mwMW" else .66 if c.isupper() else .55 for c in s) * size + 22)
-        out.append(f'<g class="a" {delay(start + i * .08)}><rect x="{x}" y="{y}" width="{w}" height="24" rx="12" fill="{color}" '
-                   f'fill-opacity=".10" stroke="{color}" stroke-opacity=".35"/>'
-                   + text(x + w / 2, y + 16, s, size, TEXT, extra='text-anchor="middle"') + "</g>")
-        x += w + 8
-    return "".join(out)
+def hecho_con(x, y, items, color, start=0.0, size=13):
+    """Las herramientas, escritas en una línea normal."""
+    return f'<g class="a" {delay(start)}>' + text(x, y + 16, ", ".join(items), size, color) + "</g>"
 
 
 class Ciclo:
@@ -192,14 +187,14 @@ def niveles():
             f'<g class="no" {c._regla(c_y(c, pts, 23.4))}><path d="M{x} 0H808" stroke="{SOFT}" stroke-dasharray="3 4"/></g>'
             f'<g class="no" {c.viaja(pts, 23.4)}><circle r="4" fill="{TEXT}"/></g>')
     body = (grid(x, y0, 398, h) + perfil + zona + velas + compra + cruz + carteles
-            + text(32, 46, "PROYECTO PRINCIPAL", 11, GOLD, 700, "m", 'letter-spacing="1.5"')
+            + text(32, 47, "Proyecto principal", 14, GOLD, 600)
             + text(31, 86, "Niveles de Compra", 30, weight=700, extra='letter-spacing="-.5"')
             + text(31, 120, "Institucional", 30, weight=700, extra='letter-spacing="-.5"')
             + text(32, 154, "Encuentra zonas de compra de largo plazo", 14.5, SOFT)
             + text(32, 175, "y las pone a prueba con backtesting", 14.5, SOFT)
             + text(32, 196, "walk-forward y datos de la SEC.", 14.5, SOFT)
-            + chips(32, 222, ["Perfil de volumen", "VWAP anclado"], GOLD, .4)
-            + chips(32, 254, ["DCF y múltiplos", "13F · Form 4", "App de Windows"], GOLD, .6))
+            + hecho_con(32, 226, ["Perfil de volumen", "VWAP anclado"], GOLD, .4)
+            + hecho_con(32, 247, ["DCF y múltiplos", "13F, Form 4", "App de Windows"], GOLD, .6))
     svg("card-niveles.svg", 846, 300, "Niveles de Compra Institucional: screener cuantitativo con backtesting walk-forward y datos de la SEC", body, c.css)
 
 
@@ -221,7 +216,7 @@ def c_y(c, pts, sale):
 def card(name, title, lines, tags, color, art, css):
     body = (f'<rect x="0" y="0" width="416" height="112" fill="{PANEL}"/>' + art
             + f'<path d="M0 112H416" stroke="{LINE}"/>' + text(24, 146, title, 19, weight=700)
-            + "".join(text(24, 170 + i * 19, s, 13, SOFT) for i, s in enumerate(lines)) + chips(24, 206, tags, color, .5, 11))
+            + "".join(text(24, 170 + i * 19, s, 13, SOFT) for i, s in enumerate(lines)) + hecho_con(24, 206, tags, color, .5))
     svg(name, 416, 246, f"{title}: {' '.join(lines)}", body, css)
 
 
@@ -336,15 +331,55 @@ def precios():
 
 
 def stack():
-    rows = [("Estadística", BLUE, ["Regresión", "Validación cruzada", "PCA", "Muestreo", "Series de tiempo"]),
-            ("Quant", GOLD, ["Backtesting walk-forward", "Perfil de volumen", "VWAP", "DCF", "SEC EDGAR"]),
-            ("Software", GREEN, ["Python", "R", "SQL", "TypeScript", "Rust", "Streamlit", "Flask", "Tauri"]),
-            ("IA", VIOLET, ["LLM", "Whisper", "LSTM", "MCP", "n8n"])]
-    body = ""
-    for i, (name, c, items) in enumerate(rows):
-        y = 24 + i * 40
-        body += f'<circle cx="34" cy="{y + 12}" r="4" fill="{c}"/>' + text(48, y + 17, name, 14, weight=600) + chips(156, y, items, c, .1 + i * .15, 12)
-    svg("stack.svg", 846, 188, "Métodos y herramientas: " + "; ".join(f"{n}: {', '.join(t)}" for n, _c, t in rows), body)
+    """Herramientas a la izquierda y, a la derecha, el caballo de Muybridge (1878, dominio público) galopando en puntos.
+
+    caballo.txt trae los 15 cuadros: «#» es sombra, «o» es luz y «.» es fondo."""
+    grupos = [("Estadística", ["regresión, validación cruzada, PCA,", "muestreo y series de tiempo"]),
+              ("Finanzas", ["backtesting walk-forward, perfil de", "volumen, VWAP, DCF y SEC EDGAR"]),
+              ("Software", ["Python, R, SQL, TypeScript, Rust,", "Streamlit, Flask y Tauri"]),
+              ("IA", ["LLM, Whisper, LSTM, MCP y n8n"])]
+    w, h, p, x0 = 846, 336, 4, 322
+    cuadros = [c.split("\n") for c in (OUT / "caballo.txt").read_text().strip().split("\n\n")]
+    col, fil, n = (w - x0) // p, h // p, len(cuadros)
+    dx, dy = 6, 4
+    bayer = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
+    dato = lambda c, y, x: c[y][x] if 0 <= y < len(c) and 0 <= x < len(c[0]) else "."
+
+    def trazo(celda, filas, columnas):
+        """Une las celdas seguidas de cada fila; cada una es un cuadrito de 3 px separado 1 px del siguiente."""
+        d = []
+        for y in range(filas):
+            ant = None
+            for x in range(columnas):
+                if celda(y, x):
+                    d.append(f"M{x0 + x * p} {y * p + 1.5}h3" if ant is None else f"m{(x - ant) * p - 3} 0h3")
+                    ant = x
+        return "".join(d)
+
+    suelo = 78
+    # el fondo: trama más cerrada hacia abajo y deshecha en el borde que toca el texto
+    fondo = trazo(lambda y, x: y < suelo and (bayer[y % 4][x % 4] + .5) / 16 < (.26 + .24 * y / fil) * min(1, (x + 2) / 26), fil, col)
+    cuerpo = f'<path d="{fondo}" stroke="{TEXT}" stroke-width="3"/>'
+    for i, c in enumerate(cuadros):
+        sombra = []
+        for y in range(len(c)):
+            for m in re.finditer("[#o]+", c[y]):
+                sombra.append(f"M{x0 + (m.start() + dx) * p - 1} {(y + dy) * p - 1}h{(m.end() - m.start()) * p + 1}v{p + 1}h{-(m.end() - m.start()) * p - 1}z")
+        luz = trazo(lambda y, x: dato(c, y - dy, x - dx) == "o", fil, col)
+        cuerpo += (f'<g class="f{"" if i else " f0"}" style="animation-delay:{(i - n) * .09:.2f}s"><path d="{"".join(sombra)}" fill="{BG}"/>'
+                   f'<path d="{luz}" stroke="{TEXT}" stroke-width="3"/></g>')
+    # el suelo corre hacia la izquierda, de cuadrito en cuadrito
+    rnd, largo = random.Random(5), 160
+    piso = [[rnd.random() < d for _ in range(largo)] for d in (.85, .5, .3, .2, .12, .07)]
+    tira = trazo(lambda y, x: y >= suelo and piso[y - suelo][x % largo], fil, col + largo)
+    cuerpo += f'<clipPath id="s"><path d="M{x0} 0H{w}V{h}H{x0}z"/></clipPath><g clip-path="url(#s)"><path class="v" d="{tira}" stroke="{TEXT}" stroke-width="3"/></g>'
+    y = 52
+    for nombre, lineas in grupos:
+        cuerpo += text(32, y, nombre, 19, weight=700) + "".join(text(32, y + 23 + i * 19, s, 14, SOFT) for i, s in enumerate(lineas))
+        y += 77 if len(lineas) > 1 else 58
+    css = (f".f{{opacity:0;animation:f {n * .09:.2f}s step-end infinite}}.f0{{opacity:1}}@keyframes f{{0%{{opacity:1}}{100 / n:.3f}%,to{{opacity:0}}}}"
+           f".v{{animation:v 1.8s steps({largo}) infinite}}@keyframes v{{to{{transform:translateX({-largo * p}px)}}}}")
+    svg("stack.svg", w, h, "Herramientas: " + "; ".join(f"{a}: {' '.join(b)}" for a, b in grupos) + ". Un caballo galopa dibujado con puntos.", cuerpo, css)
 
 
 if __name__ == "__main__":
