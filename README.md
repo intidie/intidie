@@ -48,4 +48,4 @@
   <img src="assets/stack.svg" width="846" alt="Estadística, finanzas, software e inteligencia artificial, junto a un caballo que galopa dibujado con puntos">
 </p>
 
-<p align="center"><sub>El caballo sale de las fotos de Eadweard Muybridge de 1878, de dominio público.</sub></p>
+<p align="center"><sub>El caballo sale de las fotos de Eadweard Muybridge publicadas en 1887, de dominio público.</sub></p>

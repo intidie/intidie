@@ -331,7 +331,7 @@ def precios():
 
 
 def stack():
-    """Herramientas a la izquierda y, a la derecha, el caballo de Muybridge (1878, dominio público) galopando en puntos.
+    """Herramientas a la izquierda y, a la derecha, el caballo de Muybridge (1887, dominio público) galopando en puntos.
 
     caballo.txt trae los 15 cuadros: «#» es sombra, «o» es luz y «.» es fondo."""
     grupos = [("Estadística", ["regresión, validación cruzada, PCA,", "muestreo y series de tiempo"]),
