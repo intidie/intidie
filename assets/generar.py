@@ -1,227 +1,351 @@
-"""Dibuja los SVG animados del perfil:  pip install fonttools && python assets/generar.py
+"""Dibuja las piezas del perfil (SVG animados, sin dependencias):  python assets/generar.py
 
-El texto va convertido a trazos (GitHub no deja cargar fuentes) y el movimiento es un resorte
-calculado aquí, como los de Framer Motion. Cada pieza sale en versión clara y oscura.
+Los gráficos son ilustrativos: no muestran resultados ni datos reales.
 """
 import math
 import random
 from html import escape
 from pathlib import Path
 
-from fontTools.pens.svgPathPen import SVGPathPen
-from fontTools.pens.transformPen import TransformPen
-from fontTools.ttLib import TTFont
-
 OUT = Path(__file__).parent
-ROJO, NEGRO = "#ff4a1c", "#120d0b"
-TEMAS = {"claro": ("#120d0b", "#6b625d", "#cfc8c3"), "oscuro": ("#f6f1ee", "#a39a95", "#4a423e")}
+BG, PANEL, LINE, TEXT, SOFT, DIM = "#0b0f15", "#11161e", "#232b36", "#f0f4f8", "#a9b4c0", "#6f7b88"
+GREEN, RED, GOLD, BLUE, VIOLET, ORANGE, TEAL = ("#3fb950", "#f0625a", "#e3b341", "#58a6ff", "#b392f0", "#f0883e", "#39c5bb")
+
+CSS = """text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace}
+.a{animation:a .55s ease-out both}@keyframes a{from{opacity:0}}
+.u{animation:u .6s cubic-bezier(.2,.8,.2,1) both}@keyframes u{from{opacity:0;transform:translateY(8px)}}
+.g{transform-box:fill-box;transform-origin:left;animation:g .8s cubic-bezier(.2,.8,.2,1) both}@keyframes g{from{transform:scaleX(0)}}
+.i{transform-box:fill-box;transform-origin:left}.b{transform-box:fill-box;transform-origin:center}.d{stroke-dasharray:1 2}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}.no{display:none}}"""
 
 
-def resorte(rigidez=170, freno=17, puntos=36):
-    """Curva linear() de un resorte de masa 1, hasta que se queda quieto."""
-    w, z = math.sqrt(rigidez), freno / (2 * math.sqrt(rigidez))
-    wd = w * math.sqrt(1 - z * z)
-    fin = 5.5 / (z * w)
-    f = lambda t: 1 - math.exp(-z * w * t) * (math.cos(wd * t) + z * w / wd * math.sin(wd * t))
-    return "linear(" + ",".join(f"{f(fin * i / puntos):.3f}" for i in range(puntos)) + ",1)", fin
+def delay(s):
+    return f'style="animation-delay:{s:.2f}s"'
 
 
-MUELLE, DUR = resorte()
-SUAVE = resorte(120, 19)[0]
-BASE = f""".r{{animation-timing-function:cubic-bezier(.2,1.3,.4,1);animation-timing-function:{MUELLE}}}
-.s{{animation-timing-function:cubic-bezier(.2,.8,.2,1);animation-timing-function:{SUAVE}}}
-.c{{transform-box:fill-box;transform-origin:center}}.b{{transform-box:fill-box;transform-origin:bottom}}.i{{transform-box:fill-box;transform-origin:left}}
-@media (prefers-reduced-motion:reduce){{*{{animation:none!important}}.no{{display:none}}}}"""
+def text(x, y, s, size, fill=TEXT, weight=400, cls="", extra=""):
+    return f'<text x="{x}" y="{y}" font-size="{size}" font-weight="{weight}" fill="{fill}" class="{cls}" {extra}>{escape(s)}</text>'
 
 
-class Fuente:
-    def __init__(self, archivo):
-        f = TTFont(OUT / "fuentes" / archivo)
-        self.g, self.m, self.w, self.u = f.getGlyphSet(), f.getBestCmap(), f["hmtx"], f["head"].unitsPerEm
-
-    def ancho(self, s, t):
-        return sum(self.w[self.m[ord(c)]][0] for c in s) * t / self.u
-
-    def letras(self, s, t, x, y):
-        k = t / self.u
-        for c in s:
-            n = self.m[ord(c)]
-            p = SVGPathPen(self.g, ntos=lambda v: f"{v:.1f}".rstrip("0").rstrip("."))
-            self.g[n].draw(TransformPen(p, (k, 0, 0, -k, x, y)))
-            if p.getCommands():
-                yield p.getCommands()
-            x += self.w[n][0] * k
-
-    def __call__(self, s, t, x, y, color, extra="", fin=False):
-        if fin:
-            x -= self.ancho(s, t)
-        return f'<path d="{"".join(self.letras(s, t, x, y))}" fill="{color}" {extra}/>'
+def svg(name, w, h, title, body, css=""):
+    (OUT / name).write_text(
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="{escape(title)}">'
+        f'<title>{escape(title)}</title><style>{CSS}{css}</style><defs>'
+        f'<clipPath id="k"><rect width="{w}" height="{h}" rx="14"/></clipPath></defs>'
+        f'<g clip-path="url(#k)"><rect width="{w}" height="{h}" fill="{BG}"/>{body}</g>'
+        f'<rect x=".5" y=".5" width="{w-1}" height="{h-1}" rx="13.5" fill="none" stroke="{LINE}"/></svg>\n', encoding="utf-8")
 
 
-TITULO, TEXTO = Fuente("titulo.ttf"), Fuente("texto.ttf")
+def chips(x, y, items, color, start=0.0, size=11.5):
+    out = []
+    for i, s in enumerate(items):
+        w = round(sum(.30 if c in "iljtfrI ·-." else .82 if c in "mwMW" else .66 if c.isupper() else .55 for c in s) * size + 22)
+        out.append(f'<g class="a" {delay(start + i * .08)}><rect x="{x}" y="{y}" width="{w}" height="24" rx="12" fill="{color}" '
+                   f'fill-opacity=".10" stroke="{color}" stroke-opacity=".35"/>'
+                   + text(x + w / 2, y + 16, s, size, TEXT, extra='text-anchor="middle"') + "</g>")
+        x += w + 8
+    return "".join(out)
 
 
-def guardar(nombre, w, h, titulo, css, cuerpo):
-    (OUT / f"{nombre}.svg").write_text(
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="{escape(titulo)}">'
-        f"<title>{escape(titulo)}</title><style>{BASE}{css}</style>{cuerpo}</svg>\n", encoding="utf-8")
+class Ciclo:
+    """Línea de tiempo de una gráfica que se repite: cada pieza entra en su segundo y todas salen juntas al final."""
+    OCULTO = {"fade": "opacity:0", "up": "opacity:0;transform:translateY(9px)", "pop": "transform:scale(0)",
+              "crece": "transform:scaleX(0)", "traza": "stroke-dashoffset:1.002"}
+    VISTO = {"fade": "opacity:1", "up": "opacity:1;transform:none", "pop": "transform:none",
+             "crece": "transform:none", "traza": "stroke-dashoffset:0"}
+
+    def __init__(self, total):
+        self.t, self.reglas = total, {}
+
+    def _regla(self, cuerpo, curva="linear"):
+        n = self.reglas.setdefault(cuerpo, f"k{len(self.reglas)}")
+        return f'style="animation:{n} {self.t}s {curva} infinite"'
+
+    def pc(self, t):
+        return f"{100 * t / self.t:.2f}%"
+
+    def entra(self, tipo, t, dura=.6, sale=None, curva="cubic-bezier(.3,.7,.2,1)"):
+        sale = self.t - 1.4 if sale is None else sale
+        o, v, x = self.OCULTO[tipo], self.VISTO[tipo], "" if "opacity" in self.OCULTO[tipo] else ";opacity:1"
+        return self._regla(f"0%,{self.pc(t)}{{{o}{x};animation-timing-function:{curva}}}{self.pc(t + dura)},{self.pc(sale)}{{{v}{x}}}"
+                           f"{self.pc(sale + .6)}{{{v.replace('opacity:1', '')};opacity:0}}to{{{o};opacity:0}}")
+
+    def viaja(self, puntos, sale):
+        """puntos: (segundo, x, y). Se desliza de uno a otro y se detiene en cada parada."""
+        t0, x0, y0 = puntos[0]
+        c = f"0%,{self.pc(t0 - .4)}{{opacity:0;transform:translate({x0:.1f}px,{y0:.1f}px)}}"
+        for t, x, y in puntos:
+            c += f"{self.pc(t)}{{opacity:1;transform:translate({x:.1f}px,{y:.1f}px);animation-timing-function:cubic-bezier(.5,0,.2,1)}}"
+        return self._regla(c + f"{self.pc(sale)}{{opacity:1;transform:translate({x:.1f}px,{y:.1f}px)}}{self.pc(sale + .4)},to{{opacity:0;transform:translate({x:.1f}px,{y:.1f}px)}}")
+
+    def recorre(self, ys, x0, dx, t0, t1, color, radio=4.5):
+        """Un punto que avanza por una línea ya dibujada."""
+        pasos = "".join(f"{self.pc(t0 + (t1 - t0) * i / (len(ys) - 1))}{{opacity:1;transform:translate({x0 + i * dx:.1f}px,{y:.1f}px)}}" for i, y in enumerate(ys))
+        fin = f"transform:translate({x0 + (len(ys) - 1) * dx:.1f}px,{ys[-1]:.1f}px)"
+        ini = f"transform:translate({x0:.1f}px,{ys[0]:.1f}px)"
+        return (f'<g class="no" {self._regla(f"0%,{self.pc(t0 - .3)}{{opacity:0;{ini}}}{pasos}{self.pc(t1 + .5)},to{{opacity:0;{fin}}}")}>'
+                f'<circle r="{radio * 2.2}" fill="{color}" fill-opacity=".25"/><circle r="{radio}" fill="{color}"/></g>')
+
+    @property
+    def css(self):
+        return "".join(f"@keyframes {n}{{{c}}}" for c, n in self.reglas.items())
 
 
-def portada():
-    w, h = 846, 340
-    css = """.l{animation:l 1.1s both}@keyframes l{from{transform:translateY(190px)}}
-.w{animation:w 12s infinite both}@keyframes w{0%{transform:translateY(64px)}6%,25%{transform:none}31%,to{transform:translateY(-64px)}}
-.w1{animation-name:w1}@keyframes w1{0%{transform:none}19%,25%{transform:none}31%,94%{transform:translateY(-64px)}94.01%{transform:translateY(64px)}to{transform:none}}"""
-    cuerpo = f'<clipPath id="a"><path d="M0 0H{w}V226H0Z"/></clipPath><clipPath id="b"><path d="M0 244H{w}V306H0Z"/></clipPath><path d="M0 0H{w}V{h}H0Z" fill="{ROJO}"/>'
-    nombre = "Abraham Olaya"
-    t = 790 / TITULO.ancho(nombre, 1)
-    letras = "".join(f'<path class="l r" style="animation-delay:{i * .045:.3f}s" d="{d}" fill="{NEGRO}"/>'
-                     for i, d in enumerate(TITULO.letras(nombre, t, 28, 178)))
-    fija = "Estudio Estadística y hago"
-    x = 30 + TITULO.ancho(fija + " ", 42)
-    cosas = ["backtests", "modelos de valoración", "mapas de contratos", "programas de video"]
-    ruedas = "".join(TITULO(c, 42, x, 288, "#fff", f'class="w s{" w1" if i == 0 else " no"}" style="animation-delay:{i * 3}s"') for i, c in enumerate(cosas))
-    cuerpo += f'<g clip-path="url(#a)">{letras}</g>{TITULO(fija, 42, 30, 288, NEGRO)}<g clip-path="url(#b)">{ruedas}</g>'
-    guardar("portada", w, h, f"{nombre}. {fija} {', '.join(cosas)}.", css, cuerpo)
+PUNTERO = f'<path d="M0 0v15l3.8-3.4 2.5 5.7 2.6-1.1-2.5-5.6h5z" fill="{TEXT}" stroke="{BG}" stroke-width="1.2"/>'
 
 
-def ordenes(tema):
-    """Datos reales: src/validation/resultados_regimen.json, política sin_filtro, total de la muestra."""
-    tinta, suave, linea = TEMAS[tema]
-    total, llenas = 3601, 1208
-    n, k, filas, paso = round(total / 10), round(llenas / 10), 8, 18.2
-    css = """.p{animation:p 14s infinite both}
-@keyframes p{0%,30%{transform:translate(var(--x),var(--y))}42%,92%{transform:none}to{transform:translate(var(--x),var(--y))}}
-.f{animation:p 14s infinite both,f 14s infinite both}@keyframes f{0%,8%{fill:var(--g)}14%,96%{fill:#ff4a1c}to{fill:var(--g)}}
-.t0{opacity:0;animation:t0 14s infinite both}@keyframes t0{0%,28%{opacity:1;transform:none}33%,93%{opacity:0;transform:translateY(-16px)}to{opacity:1;transform:none}}
-.t1{animation:t1 14s infinite both}@keyframes t1{0%,36%{opacity:0;transform:translateY(16px)}44%,90%{opacity:1;transform:none}95%,to{opacity:0;transform:translateY(16px)}}"""
-    mezcla = list(range(n))
-    random.Random(7).shuffle(mezcla)
-    inicio = lambda j: (8 + (j // filas) * (830 / 44), 104 + (j % filas) * paso)
-    puntos = []
-    for i, j in enumerate(mezcla):
-        llena = i < k
-        q = i if llena else i - k
-        x = (8 if llena else 346) + q // filas * (paso if llena else 16.6)
-        y, (x0, y0) = 104 + q % filas * paso, inicio(j)
-        d = (x0 - 8) / 830 * .7
-        puntos.append(f'<circle class="{"f" if llena else "p"} s" style="--x:{x0 - x:.1f}px;--y:{y0 - y:.1f}px;--g:{linea};animation-delay:{d:.2f}s" '
-                      f'cx="{x:.1f}" cy="{y:.1f}" r="6.2" fill="{ROJO if llena else linea}"/>')
-    rot = (f'<g class="t0 s">{TITULO("3.601 órdenes límite", 56, 0, 52, tinta)}{TEXTO("simuladas en 32 acciones durante 10 años", 19, 2, 80, suave)}</g>'
-           f'<g class="t1 s">{TITULO("1.208", 56, 0, 52, ROJO)}{TEXTO("llegaron a comprarse", 19, 2, 80, suave)}'
-           f'{TITULO("2.393", 56, 338, 52, tinta)}{TEXTO("esperaron un precio que no llegó a tiempo", 19, 340, 80, suave)}</g>')
-    guardar(f"ordenes-{tema}", 846, 246, "De 3.601 órdenes límite simuladas, 1.208 se ejecutaron y 2.393 no. Cada punto son 10 órdenes.", css, rot + "".join(puntos))
-
-
-def fila(nombre, tema, titulo, css, escena, raya=True):
-    tinta, _s, linea = TEMAS[tema]
-    guardar(f"{nombre}-{tema}", 846, 132, titulo, css,
-            (f'<path d="M0 1H846" stroke="{linea}" stroke-width="2"/>' if raya else "")
-            + TITULO(titulo, min(60, 440 / TITULO.ancho(titulo, 1)), 0, 88, tinta) + escena)
-
-
-def serie(n, semilla, y, deriva, vol):
-    rnd, out = random.Random(semilla), []
+def series(n, seed, y0, drift, vol):
+    rnd, y, out = random.Random(seed), y0, []
     for _ in range(n):
         out.append(y)
-        y += deriva + rnd.gauss(0, vol)
+        y += drift + rnd.gauss(0, vol)
     return out
 
 
-def linea_de(ys, x0, dx):
-    return "M" + "L".join(f"{x0 + i * dx:.1f} {v:.1f}" for i, v in enumerate(ys))
+def poly(ys, x0, dx):
+    return "M" + "L".join(f"{x0 + i * dx:.1f} {y:.1f}" for i, y in enumerate(ys))
 
 
-def contratos(tema):
-    tinta, _s, linea = TEMAS[tema]
-    rnd = random.Random(12)
-    css = ".v{animation:v 7s infinite both}@keyframes v{0%,8%{transform:scaleY(var(--k))}24%,86%{transform:none}to{transform:scaleY(var(--k))}}"
-    esc = ""
-    for i in range(20):  # una barra por localidad: la raya es lo planeado y la barra, lo contratado
-        plan = 34 + 18 * math.sin(i * .9) + rnd.uniform(-6, 6)
-        real = plan * (1.75 if i in (4, 13) else rnd.uniform(.8, 1.15))
-        x = 488 + i * 18
-        esc += (f'<path class="v b s" style="--k:{plan / real:.2f};animation-delay:{i * .05:.2f}s" d="M{x} 118h11v{-real:.1f}h-11z" fill="{ROJO if i in (4, 13) else linea}"/>'
-                f'<path d="M{x - 2} {118 - plan:.1f}h15" stroke="{tinta}" stroke-width="2.5"/>')
-    fila("contratos", tema, "Contratos de Bogotá", css, esc, raya=False)
+def grid(x, y, w, h, n=4):
+    return "".join(f'<path d="M{x} {y + h * i / n:.1f}h{w}" stroke="{LINE}" stroke-opacity=".6"/>' for i in range(n + 1))
 
 
-def lstm(tema):
-    tinta, _s, linea = TEMAS[tema]
-    ys = serie(46, 5, 92, -1.0, 4.2)
-    css = """.v{animation:v 8s infinite both}@keyframes v{0%{transform:none}70%,88%{transform:translateX(198px)}to{transform:none}}
-.q{animation:q 8s infinite both}@keyframes q{0%{opacity:0;transform:scale(0)}4%,90%{opacity:1;transform:none}96%,to{opacity:0;transform:scale(0)}}"""
-    x0, dx = 488, 7.7
-    esc = f'<path d="{linea_de(ys, x0, dx)}" fill="none" stroke="{tinta}" stroke-width="2.5" stroke-linejoin="round"/>'
-    esc = f'<path class="v" style="animation-timing-function:linear" d="M488 14h116v106h-116z" fill="{linea}" fill-opacity=".55" transform="translate(0 0)"/>' + esc
-    rnd = random.Random(3)
-    for i in range(16, 46, 3):  # la ventana ve el pasado y propone el siguiente punto
-        esc += f'<circle class="q c r" style="animation-delay:{max(0, (x0 + i * dx - 604) / 198 * 5.6):.2f}s" cx="{x0 + i * dx:.1f}" cy="{ys[i] + rnd.uniform(-9, 9):.1f}" r="5" fill="{ROJO}"/>'
-    fila("lstm", tema, "Predicción con LSTM", css, esc)
+def etiqueta(x, y, s, color, ciclo, t, sale, size=11):
+    """Cartelito que aparece junto al cursor mientras está en un punto."""
+    w = len(s) * size * .605 + 16
+    return (f'<g class="no" {ciclo.entra("up", t, .35, sale)}><rect x="{x}" y="{y}" width="{w:.0f}" height="21" rx="4" fill="{PANEL}" stroke="{color}"/>'
+            + text(x + 8, y + 14.5, s, size, TEXT, cls="m") + "</g>")
 
 
-def simulacion(tema):
-    tinta, _s, linea = TEMAS[tema]
-    css = ".v{stroke-dasharray:1;animation:v 7s infinite both}@keyframes v{0%{stroke-dashoffset:1}40%,88%{stroke-dashoffset:0;opacity:1}96%{stroke-dashoffset:0;opacity:0}to{stroke-dashoffset:1;opacity:0}}"
-    esc = ""
-    for s in range(18):
-        ys = [max(8, min(126, v)) for v in serie(60, 40 + s, 68, (s - 8.5) * .1, 3.4)]
-        uno = s == 6
-        esc += f'<path class="v s" pathLength="1" style="animation-delay:{s * .05:.2f}s" d="{linea_de(ys, 488, 6)}" fill="none" stroke="{ROJO if uno else linea}" stroke-width="{3.5 if uno else 2}"/>'
-    fila("simulacion", tema, "Acciones y cripto", css, esc + f'<circle cx="488" cy="68" r="5" fill="{tinta}"/>')
+def header():
+    """Un precio, sus escenarios uno por uno y cómo se van apilando los finales."""
+    c = Ciclo(24)
+    x0, x1, x2 = 420, 582, 738
+    past = series(30, 11, 172, -1.55, 5)
+    k, dx, end = (x1 - x0) / 29, (x2 - x1) / 26, past[-1]
+    rnd, art, cuenta = random.Random(3), "", {}
+    caminos = []
+    for s in range(40):
+        y, ys = end, [end]
+        for _ in range(26):
+            y += rnd.gauss(-.1, 5)
+            ys.append(max(36, min(240, y)))
+        caminos.append(ys)
+        t = 5 + s * .27
+        art += f'<path class="d" {c.entra("traza", t, 1.5, curva="linear")} pathLength="1" d="{poly(ys, x1, dx)}" fill="none" stroke="{GOLD}" stroke-opacity=".26"/>'
+        b = int((ys[-1] - 36) // 12)
+        n = cuenta[b] = cuenta.get(b, 0) + 1
+        art += f'<rect {c.entra("fade", t + 1.45, .25)} x="{x2 + 8 + (n - 1) * 8}" y="{36 + b * 12 + 1}" width="7" height="10" rx="1.5" fill="{GOLD}"/>'
+    uno = caminos[6]
+    body = (grid(x0, 36, 398, 204)
+            + f'<path class="d" {c.entra("traza", .3, 4.6, curva="linear")} pathLength="1" d="{poly(past, x0, k)}" fill="none" stroke="{TEXT}" stroke-width="2.2" stroke-linejoin="round"/>'
+            + art + c.recorre(past, x0, k, .4, 4.9, TEXT, 4)
+            + f'<path class="d" {c.entra("traza", 17.4, 3.6, curva="linear")} pathLength="1" d="{poly(uno, x1, dx)}" fill="none" stroke="{TEXT}" stroke-width="2.2" stroke-linejoin="round"/>'
+            + c.recorre(uno, x1, dx, 17.4, 21, TEXT, 4)
+            + f'<circle class="b" {c.entra("pop", 4.7, .4)} cx="{x1}" cy="{end:.1f}" r="4.5" fill="{GOLD}"/>'
+            + f'<rect x="40" y="62" width="36" height="4" rx="2" fill="{GOLD}"/>'
+            + f'<g class="u" {delay(.1)}>' + text(38, 118, "Abraham Olaya", 46, weight=700, extra='letter-spacing="-1"') + "</g>"
+            + f'<g class="u" {delay(.25)}>' + text(40, 152, "Finanzas cuantitativas, ciencia de datos", 18, SOFT)
+            + text(40, 177, "e inteligencia artificial", 18, SOFT) + "</g>"
+            + f'<g class="u" {delay(.4)}>' + text(40, 222, "Estadística · Universidad Nacional", 13, DIM) + text(40, 241, "Bogotá, Colombia", 13, DIM) + "</g>")
+    svg("header.svg", 846, 280, "Abraham Olaya: finanzas cuantitativas, ciencia de datos e inteligencia artificial. Estadística, Universidad Nacional de Colombia.", body, c.css)
 
 
-def precios(tema):
-    tinta, suave, linea = TEMAS[tema]
-    # (tienda, largo de la barra, puesto al llegar, puesto ya ordenado)
-    datos = [("A", 226, 0, 1), ("B", 160, 1, 0), ("C", 278, 2, 2)]
-    css = """.v{animation:v 6s infinite both}@keyframes v{0%,24%{transform:translateY(var(--y))}40%,88%{transform:none}to{transform:translateY(var(--y))}}
-.h{animation:h 6s infinite both}@keyframes h{0%,36%{fill:var(--g)}42%,88%{fill:#ff4a1c}to{fill:var(--g)}}"""
-    esc = ""
-    for n, ancho, a, b in datos:
-        y = 18 + b * 35
-        esc += (f'<g class="v r" style="--y:{(a - b) * 35}px">{TEXTO("Tienda " + n, 17, 488, y + 20, suave)}'
-                f'<path {"class=h" if b == 0 else ""} style="--g:{linea}" d="M568 {y}h{ancho}v27h{-ancho}z" fill="{ROJO if b == 0 else linea}"/></g>'.replace("class=h", 'class="h"'))
-    fila("precios", tema, "Comparador de precios", css, esc)
+def niveles():
+    """El mercado avanza vela a vela, cae a la zona, se ejecuta la compra y el cursor repasa lo ocurrido."""
+    c, rnd = Ciclo(26), random.Random(21)
+    n, x, y0, w, h, paso = 34, 410, 40, 330, 196, .36
+    camino = [.80 - .62 * math.sin(min(i / (n * .62), 1) * math.pi / 2) if i < n * .62
+              else .18 + .72 * ((i - n * .62) / (n * .38)) ** 1.15 for i in range(n + 1)]
+    cierre = [p + rnd.uniform(-.045, .045) for p in camino]
+    fy, cw = (lambda v: y0 + h * (1 - v)), w / n
+    arriba, abajo, velas, toque = .25, .09, "", None
+    for i in range(n):
+        o, f = cierre[i], cierre[i + 1]
+        hi, lo = max(o, f) + rnd.uniform(.01, .05), min(o, f) - rnd.uniform(.01, .05)
+        if toque is None and lo <= arriba:
+            toque = i
+        col, cx = GREEN if f >= o else RED, x + cw * (i + .5)
+        velas += (f'<g {c.entra("up", .6 + i * paso, .3)}><path d="M{cx:.1f} {fy(hi):.1f}V{fy(lo):.1f}" stroke="{col}"/>'
+                  f'<rect x="{cx - cw * .32:.1f}" y="{fy(max(o, f)):.1f}" width="{cw * .64:.1f}" height="{max(abs(fy(o) - fy(f)), 1.2):.1f}" rx=".8" fill="{col}"/></g>')
+    barras = [.25, .32, .3, .45, .5, .62, .55, .48, .7, .95, 1, .8, .4]
+    perfil = "".join(f'<rect class="i" {c.entra("crece", 1 + i * .12, 9, curva="linear")} x="752" y="{44 + i * 14.6:.1f}" width="{56 * b:.1f}" height="11" rx="2" '
+                     f'fill="{GOLD if b > .75 else BLUE}" fill-opacity="{.75 if b > .75 else .3}"/>' for i, b in enumerate(barras))
+    tt = .6 + toque * paso
+    zona = (f'<rect class="i" {c.entra("crece", 2.4, 1.6)} x="{x}" y="{fy(arriba):.0f}" width="398" height="{fy(abajo) - fy(arriba):.0f}" fill="{GOLD}" fill-opacity=".15"/>'
+            f'<path class="d" {c.entra("traza", 2.4, 1.6)} pathLength="1" d="M{x} {fy(arriba):.0f}H808" stroke="{GOLD}"/>'
+            f'<g {c.entra("fade", 3.6)}>' + text(x + 6, fy(abajo) + 15, "zona de compra", 11, GOLD, cls="m") + "</g>")
+    tx = x + cw * (toque + .5)
+    compra = (f'<g class="b" {c.entra("pop", tt + .1, .5, curva="cubic-bezier(.3,1.6,.5,1)")}><circle cx="{tx:.1f}" cy="{fy(arriba):.1f}" r="7" fill="{BG}" stroke="{GOLD}" stroke-width="2"/>'
+              f'<circle cx="{tx:.1f}" cy="{fy(arriba):.1f}" r="3" fill="{GOLD}"/></g>')
+    # el cursor se detiene en tres velas
+    paradas = [(14.4, 5, "el precio cae"), (17.4, toque, "orden ejecutada"), (20.6, n - 4, "rebote")]
+    pts, carteles = [], ""
+    for t, i, s in paradas:
+        px, py = x + cw * (i + .5), fy((cierre[i] + cierre[i + 1]) / 2) if i != toque else fy(arriba)
+        pts += [(t, px, py), (t + 2, px, py)]
+        ancho = len(s) * 11 * .605 + 16
+        carteles += etiqueta(round(min(px + 12, 742 - ancho)) if i != n - 4 else round(px - ancho - 12), round(py - 32), s, GOLD, c, t, t + 1.9)
+    cruz = (f'<g class="no" {c._regla(c_x(c, pts, 23.4))}><path d="M0 {y0}V{y0 + h}" stroke="{SOFT}" stroke-dasharray="3 4"/></g>'
+            f'<g class="no" {c._regla(c_y(c, pts, 23.4))}><path d="M{x} 0H808" stroke="{SOFT}" stroke-dasharray="3 4"/></g>'
+            f'<g class="no" {c.viaja(pts, 23.4)}><circle r="4" fill="{TEXT}"/></g>')
+    body = (grid(x, y0, 398, h) + perfil + zona + velas + compra + cruz + carteles
+            + text(32, 46, "PROYECTO PRINCIPAL", 11, GOLD, 700, "m", 'letter-spacing="1.5"')
+            + text(31, 86, "Niveles de Compra", 30, weight=700, extra='letter-spacing="-.5"')
+            + text(31, 120, "Institucional", 30, weight=700, extra='letter-spacing="-.5"')
+            + text(32, 154, "Encuentra zonas de compra de largo plazo", 14.5, SOFT)
+            + text(32, 175, "y las pone a prueba con backtesting", 14.5, SOFT)
+            + text(32, 196, "walk-forward y datos de la SEC.", 14.5, SOFT)
+            + chips(32, 222, ["Perfil de volumen", "VWAP anclado"], GOLD, .4)
+            + chips(32, 254, ["DCF y múltiplos", "13F · Form 4", "App de Windows"], GOLD, .6))
+    svg("card-niveles.svg", 846, 300, "Niveles de Compra Institucional: screener cuantitativo con backtesting walk-forward y datos de la SEC", body, c.css)
 
 
-def broll(tema):
-    tinta, suave, linea = TEMAS[tema]
-    css = """.v{animation:v 6s infinite both}@keyframes v{0%{transform:scale(0) rotate(-14deg)}12%,86%{transform:none}94%,to{transform:scale(0)}}
-.h{animation:h 6s infinite both}@keyframes h{0%{opacity:.25}4%,90%{opacity:1}to{opacity:.25}}
-.k{animation:k 6s linear infinite both}@keyframes k{0%{transform:none}70%,90%{transform:translateX(346px)}to{transform:none}}"""
-    x, esc = 488, ""
-    dibujos = [
-        lambda a: f'<path d="M{a + 10} 58l22-27 13 15 9-9 17 21z" fill="{TEMAS["claro"][0]}"/><circle cx="{a + 62}" cy="26" r="6" fill="#fff"/>',
-        lambda a: f'<circle cx="{a + 41}" cy="40" r="20" fill="{ROJO}"/><path d="M{a + 31} 45q10 10 20 0M{a + 34} 33v4M{a + 48} 33v4" stroke="#120d0b" stroke-width="3" fill="none" stroke-linecap="round"/>',
-        lambda a: f'<path d="M{a + 32} 25l24 15-24 15z" fill="#fff"/>',
-        lambda a: f'<path d="M{a + 12} 60V42h12v18zM{a + 30} 60V32h12v28zM{a + 48} 60V22h12v38z" fill="{ROJO}"/>']
-    fondos = [ROJO, linea, NEGRO if tema == "claro" else "#6b625d", linea]
-    for i, (pal, dib, fondo) in enumerate(zip(["Sube", "la gente", "el video", "y crece"], dibujos, fondos)):
-        t = .15 + i * 1.02
-        a = x + i * 89
-        esc += (f'<g class="v c r" style="animation-delay:{t:.2f}s"><path d="M{a} 12h81v58h-81z" fill="{fondo}"/>{dib(a)}</g>'
-                + TEXTO(pal, 17, a, 98, tinta, f'class="h" style="animation-delay:{t:.2f}s"'))
-    esc += f'<path d="M488 116h352" stroke="{linea}" stroke-width="4"/><circle class="k" cx="490" cy="116" r="7" fill="{ROJO}"/>'
-    fila("broll", tema, "auto-broll", css, esc)
+def _eje(c, pts, sale, f):
+    out = f"0%,{c.pc(pts[0][0] - .4)}{{opacity:0;transform:{f(pts[0])}}}"
+    for p in pts:
+        out += f"{c.pc(p[0])}{{opacity:.7;transform:{f(p)};animation-timing-function:cubic-bezier(.5,0,.2,1)}}"
+    return out + f"{c.pc(sale)}{{opacity:.7;transform:{f(pts[-1])}}}{c.pc(sale + .4)},to{{opacity:0;transform:{f(pts[-1])}}}"
 
 
-def lafe(tema):
-    tinta, suave, linea = TEMAS[tema]
-    css = """.v{animation:v 5s infinite both}@keyframes v{0%{transform:translateY(20px) scale(.6);opacity:0}9%,88%{transform:none;opacity:1}95%,to{transform:translateY(-12px);opacity:0}}
-.o{animation:o .46s ease-in-out infinite alternate}@keyframes o{from{transform:scaleY(.18)}}"""
-    # un muñeco que habla y los subtítulos que salen palabra por palabra
-    esc = (f'<path d="M488 124v-52a46 46 0 0 1 92 0v52z" fill="{ROJO}"/><circle cx="518" cy="66" r="6" fill="{NEGRO}"/><circle cx="550" cy="66" r="6" fill="{NEGRO}"/>'
-           f'<ellipse class="o c" cx="534" cy="92" rx="15" ry="11" fill="{NEGRO}"/>')
-    x = 598
-    for i, (pal, col) in enumerate((("CADA", tinta), ("PALABRA", ROJO), ("A SU", tinta), ("TIEMPO", tinta))):
-        px, py = (x if i % 2 == 0 else x + TITULO.ancho(("CADA ", "", "A SU ")[i - 1], 42)), 62 + i // 2 * 46
-        esc += TITULO(pal, 42, px, py, col, f'class="v c r" style="animation-delay:{.2 + i * .42:.2f}s"')
-    fila("lafe", tema, "LaFe Tool", css, esc)
+def c_x(c, pts, sale):
+    return _eje(c, pts, sale, lambda p: f"translateX({p[1]:.1f}px)")
+
+
+def c_y(c, pts, sale):
+    return _eje(c, pts, sale, lambda p: f"translateY({p[2]:.1f}px)")
+
+
+def card(name, title, lines, tags, color, art, css):
+    body = (f'<rect x="0" y="0" width="416" height="112" fill="{PANEL}"/>' + art
+            + f'<path d="M0 112H416" stroke="{LINE}"/>' + text(24, 146, title, 19, weight=700)
+            + "".join(text(24, 170 + i * 19, s, 13, SOFT) for i, s in enumerate(lines)) + chips(24, 206, tags, color, .5, 11))
+    svg(name, 416, 246, f"{title}: {' '.join(lines)}", body, css)
+
+
+def autobroll():
+    """El cabezal avanza y cada clip cae en su pista justo antes de que toque verlo."""
+    c = Ciclo(16)
+    tracks = [(BLUE, [(0, 70), (74, 90), (168, 60), (232, 104)]), (ORANGE, [(16, 48), (92, 66), (190, 84), (290, 46)]),
+              (VIOLET, [(0, 120), (124, 212)])]
+    seg = lambda px: 1.2 + px / 336 * 12
+    art = "".join(f'<path d="M40 {27 + f * 20}h336" stroke="{LINE}"/>' for f in range(4))
+    art += "".join(f'<g {c.entra("up", max(.1, seg(px) - 1), .45)}><rect x="{40 + px}" y="{20 + f * 20}" width="{w}" height="14" rx="3" fill="{col}" fill-opacity=".7"/></g>'
+                   for f, (col, cl) in enumerate(tracks) for px, w in cl)
+    rnd = random.Random(8)
+    for i in range(67):  # la voz: se va encendiendo al sonar
+        a = 3 + 11 * abs(math.sin(i * .5)) * rnd.uniform(.4, 1)
+        r = f'x="{41 + i * 5}" y="{87 - a / 2:.1f}" width="3" height="{a:.1f}" rx="1.5"'
+        art += f'<rect {r} fill="{GREEN}" fill-opacity=".3"/><rect {c.entra("fade", seg(i * 5), .15)} {r} fill="{GREEN}"/>'
+    art += (f'<g {c._regla(f"0%,{c.pc(1.2)}{{transform:none}}{c.pc(13.2)},{c.pc(15)}{{transform:translateX(336px)}}to{{transform:none}}")}>'
+            f'<path d="M40 12V100" stroke="{TEXT}" stroke-width="1.5"/><path d="M35 10h10l-5 7z" fill="{TEXT}"/></g>')
+    card("card-deiio.svg", "auto-broll", ["Transcribe la locución, un LLM elige las imágenes de", "cada momento y arma el montaje para Premiere Pro."],
+         ["Python", "LLM", "Whisper", "Premiere Pro"], ORANGE, art, c.css)
+
+
+def lafe():
+    """Dos frases de subtítulos: la palabra que suena se marca, y la onda se mueve con la voz."""
+    c, art = Ciclo(14), ""
+    frases = [(.4, 6.6, (("CADA", 74), ("PALABRA", 118), ("CUENTA", 104))), (7.2, 13, (("A", 38), ("SU", 52), ("TIEMPO", 106), ("EXACTO", 106)))]
+    for f, (ini, fin, pals) in enumerate(frases):
+        x = 208 - (sum(w for _, w in pals) + 4 * (len(pals) - 1)) / 2
+        dur = (fin - ini - .8) / len(pals)
+        for i, (s, w) in enumerate(pals):
+            t = ini + i * dur
+            pal = text(x + w / 2, 45, s, 20, "#0b0f15", 800, extra='text-anchor="middle"')
+            art += (f'<g {"" if f == 0 else "class=no "}{c.entra("up", t, .3, fin)}><rect x="{x}" y="20" width="{w}" height="36" fill="#fff"/>{pal}</g>'
+                    f'<g class="no" {c.entra("fade", t + .05, .12, t + dur - .1)}><rect x="{x}" y="20" width="{w}" height="36" fill="{VIOLET}"/>{pal}</g>').replace("class=no", 'class="no"')
+            x += w + 4
+    rnd, css = random.Random(4), "@keyframes o{from{transform:scaleY(.2)}}"
+    for i in range(48):
+        a = 8 + 24 * abs(math.sin(i * .42)) * rnd.uniform(.5, 1)
+        art += (f'<rect class="b" style="animation:o {rnd.uniform(.45, 1.1):.2f}s ease-in-out -{rnd.uniform(0, 2):.2f}s infinite alternate" x="{56 + i * 6.35:.1f}" y="{84 - a / 2:.1f}" '
+                f'width="3" height="{a:.1f}" rx="1.5" fill="{VIOLET}" fill-opacity=".75"/>')
+    card("card-lafe.svg", "LaFe Tool", ["App de escritorio para subtítulos palabra por palabra,", "lip-sync y limpieza de metadatos."],
+         ["Rust", "Tauri", "React", "TypeScript"], VIOLET, art, c.css + css)
+
+
+def datajam():
+    """El mapa de calor cambia por oleadas mientras el cursor va señalando celdas."""
+    c, rnd, art = Ciclo(20), random.Random(12), ""
+    onda = lambda col, f, fase: max(.08, min(1, .5 + .5 * math.sin(col * .38 + f * .9 + fase) * math.cos(f * .7 - col * .12 + fase * .6) + rnd.uniform(-.15, .15))) * .85
+    css = ("@keyframes q{0%,16%{opacity:var(--a)}25%,41%{opacity:var(--b)}50%,66%{opacity:var(--c)}75%,91%{opacity:var(--d)}to{opacity:var(--a)}}"
+           ".q{opacity:var(--a);animation:q 20s ease-in-out infinite}")
+    for f in range(5):
+        for col in range(21):
+            a, b, d, e = (f"{onda(col, f, fase):.2f}" for fase in (0, 1.7, 3.3, 4.9))
+            art += (f'<rect class="q" style="--a:{a};--b:{b};--c:{d};--d:{e};animation-delay:{(col + f) * .09:.2f}s" x="{32 + col * 17}" y="{15 + f * 17}" width="14" height="14" rx="3" fill="{TEAL}"/>')
+    celdas = [(1.5, 3, 1), (4.2, 8, 3), (6.9, 14, 0), (9.6, 18, 2), (12.3, 11, 4), (15, 6, 2)]
+    pts = [q for t, col, f in celdas for q in ((t, 32 + col * 17, 15 + f * 17), (t + 1.6, 32 + col * 17, 15 + f * 17))]
+    art += (f'<g class="no" {c.viaja(pts, 18)}><rect x="-2.5" y="-2.5" width="19" height="19" rx="5" fill="none" stroke="{TEXT}" stroke-width="2"/>'
+            f'<g transform="translate(9 9)">{PUNTERO}</g></g>')
+    card("card-datajam.svg", "Índice de Desviación Contractual", ["Contratación pública en las 20 localidades de Bogotá", "con datos abiertos. DataJam 2026, en equipo."],
+         ["PCA", "Mapas", "scikit-learn", "Streamlit"], TEAL, art, css + c.css)
+
+
+def lstm():
+    """La red lee el pasado con una ventana y va soltando la predicción punto por punto."""
+    c = Ciclo(20)
+    past = series(44, 5, 84, -.75, 3.2)
+    fut = [past[-1] - i * 1.1 + 3 * math.sin(i * .7) for i in range(17)]
+    x1, dx = 28 + 43 * 5.8, 6.4
+    art = f'<path d="M{x1:.1f} 12V100" stroke="{DIM}" stroke-dasharray="3 4"/>'
+    art += (f'<g class="no" {c._regla(f"0%,{c.pc(4.6)}{{opacity:0;transform:none}}{c.pc(5.2)}{{opacity:1;transform:none;animation-timing-function:ease-in-out}}{c.pc(9.4)},{c.pc(17.8)}{{opacity:1;transform:translateX({x1 - 28 - 76:.1f}px)}}{c.pc(18.4)},to{{opacity:0;transform:translateX({x1 - 28 - 76:.1f}px)}}")}>'
+            f'<rect x="28" y="14" width="76" height="84" rx="4" fill="{BLUE}" fill-opacity=".14" stroke="{BLUE}" stroke-opacity=".6"/></g>')
+    for i in range(16):
+        x, t = x1 + i * dx, 9.6 + i * .38
+        art += (f'<path {c.entra("fade", t, .3)} d="M{x:.1f} {fut[i] - i * 1.1:.1f}L{x + dx:.1f} {fut[i + 1] - (i + 1) * 1.1:.1f}V{fut[i + 1] + (i + 1) * 1.1:.1f}L{x:.1f} {fut[i] + i * 1.1:.1f}Z" fill="{BLUE}" fill-opacity=".2"/>'
+                f'<path {c.entra("fade", t, .3)} d="M{x:.1f} {fut[i]:.1f}L{x + dx:.1f} {fut[i + 1]:.1f}" stroke="{BLUE}" stroke-width="2"/>'
+                f'<circle class="b" {c.entra("pop", t + .1, .35, curva="cubic-bezier(.3,1.6,.5,1)")} cx="{x + dx:.1f}" cy="{fut[i + 1]:.1f}" r="2.6" fill="{BLUE}"/>')
+    art += (f'<path class="d" {c.entra("traza", .3, 4.2, curva="linear")} pathLength="1" d="{poly(past, 28, 5.8)}" fill="none" stroke="{SOFT}" stroke-width="2"/>'
+            + c.recorre(past, 28, 5.8, .4, 4.5, TEXT, 3.5))
+    card("card-lstm.svg", "Predicción de acciones", ["Red neuronal LSTM que proyecta precios,", "con una app para probar cada acción."],
+         ["Keras", "LSTM", "Streamlit"], BLUE, art, c.css)
+
+
+def gbm():
+    """Salen los escenarios uno a uno y después se siguen tres de ellos, de principio a fin."""
+    c, art = Ciclo(22), ""
+    caminos = [[max(6, min(106, v)) for v in series(60, 40 + s, 62, (s - 6.5) * .075, 1.7)] for s in range(14)]
+    for s, ys in enumerate(caminos):
+        art += f'<path class="d" {c.entra("traza", .3 + s * .5, 2.2, curva="linear")} pathLength="1" d="{poly(ys, 28, 6.1)}" fill="none" stroke="{GREEN}" stroke-opacity=".3" stroke-width="1.3"/>'
+    for j, s in enumerate((12, 1, 4)):
+        t = 9.4 + j * 3.8
+        art += (f'<path class="d{" no" if j < 2 else ""}" {c.entra("traza", t, 3, None if j == 2 else t + 3.3, "linear")} pathLength="1" d="{poly(caminos[s], 28, 6.1)}" fill="none" stroke="{GREEN}" stroke-width="2.4"/>'
+                + c.recorre(caminos[s], 28, 6.1, t, t + 3, GREEN, 4))
+    card("card-acciones.svg", "Acciones y cripto", ["Análisis técnico y fundamental: RSI, soportes, valor", "justo y simulación de escenarios de precio."],
+         ["Python", "Simulación GBM", "Streamlit"], GREEN, art, c.css)
+
+
+def precios():
+    """Llegan los precios, se ordenan solos y el cursor señala el más bajo."""
+    c, art = Ciclo(16), ""
+    for i, (n, w, a, b) in enumerate((("Tienda A", 210, 0, 1), ("Tienda B", 168, 1, 0), ("Tienda C", 236, 2, 2))):
+        y, salto = 18 + b * 28, (a - b) * 28
+        mueve = c._regla(f"0%,{c.pc(5.6)}{{transform:translateY({salto}px);animation-timing-function:cubic-bezier(.4,1.35,.5,1)}}{c.pc(6.8)},{c.pc(15.4)}{{transform:none}}to{{transform:translateY({salto}px)}}")
+        r = f'x="122" y="{y}" width="{w}" height="18" rx="4"'
+        art += (f'<g {mueve}>' + text(28, y + 13, n, 12, TEXT if b == 0 else SOFT, cls="m")
+                + f'<rect class="i" {c.entra("crece", .5 + i * .9, 2)} {r} fill="#3a434e"/>'
+                + (f'<rect {c.entra("fade", 7.2, .6)} {r} fill="{RED}"/>' if b == 0 else "") + "</g>")
+    art += f'<g {c.entra("up", 8.2)}>' + text(300, 31, "← más barato", 11.5, RED, cls="m") + "</g>"
+    art += f'<g class="no" {c.viaja([(8.8, 330, 92), (10, 250, 82), (11, 250, 82), (12, 270, 28)], 14.2)}>{PUNTERO}</g>'
+    card("card-precios.svg", "Comparador de precios", ["Recoge ofertas de tres tiendas de Colombia y las", "compara por unidad de medida."],
+         ["Web scraping", "SQLite", "Quarto"], RED, art, c.css)
+
+
+def stack():
+    rows = [("Estadística", BLUE, ["Regresión", "Validación cruzada", "PCA", "Muestreo", "Series de tiempo"]),
+            ("Quant", GOLD, ["Backtesting walk-forward", "Perfil de volumen", "VWAP", "DCF", "SEC EDGAR"]),
+            ("Software", GREEN, ["Python", "R", "SQL", "TypeScript", "Rust", "Streamlit", "Flask", "Tauri"]),
+            ("IA", VIOLET, ["LLM", "Whisper", "LSTM", "MCP", "n8n"])]
+    body = ""
+    for i, (name, c, items) in enumerate(rows):
+        y = 24 + i * 40
+        body += f'<circle cx="34" cy="{y + 12}" r="4" fill="{c}"/>' + text(48, y + 17, name, 14, weight=600) + chips(156, y, items, c, .1 + i * .15, 12)
+    svg("stack.svg", 846, 188, "Métodos y herramientas: " + "; ".join(f"{n}: {', '.join(t)}" for n, _c, t in rows), body)
 
 
 if __name__ == "__main__":
-    portada()
-    for t in TEMAS:
-        for dibujar in (ordenes, contratos, lstm, simulacion, precios, broll, lafe):
-            dibujar(t)
+    for draw in (header, niveles, autobroll, lafe, datajam, lstm, gbm, precios, stack):
+        draw()
