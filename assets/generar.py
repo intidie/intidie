@@ -119,12 +119,12 @@ def etiqueta(x, y, s, color, ciclo, t, sale, size=11):
 
 
 def header():
-    """Un precio, sus escenarios uno por uno y cómo se van apilando los finales."""
+    """Un precio, sus escenarios uno por uno y la campana en que terminan."""
     c = Ciclo(24)
     x0, x1, x2 = 420, 582, 738
     past = series(30, 11, 172, -1.55, 5)
     k, dx, end = (x1 - x0) / 29, (x2 - x1) / 26, past[-1]
-    rnd, art, cuenta = random.Random(3), "", {}
+    rnd, art = random.Random(3), ""
     caminos = []
     for s in range(40):
         y, ys = end, [end]
@@ -134,9 +134,10 @@ def header():
         caminos.append(ys)
         t = 5 + s * .27
         art += f'<path class="d" {c.entra("traza", t, 1.5, curva="linear")} pathLength="1" d="{poly(ys, x1, dx)}" fill="none" stroke="{GOLD}" stroke-opacity=".26"/>'
-        b = int((ys[-1] - 36) // 12)
-        n = cuenta[b] = cuenta.get(b, 0) + 1
-        art += f'<rect {c.entra("fade", t + 1.45, .25)} x="{x2 + 8 + (n - 1) * 8}" y="{36 + b * 12 + 1}" width="7" height="10" rx="1.5" fill="{GOLD}"/>'
+    curva = [(x2 + 8 + 66 * math.exp(-((y - end + 2.6) / 27) ** 2 / 2), y) for y in range(36, 241, 4)]
+    borde = "M" + "L".join(f"{x:.1f} {y}" for x, y in curva)
+    art += (f'<path class="i" {c.entra("crece", 6.4, 10.4, curva="linear")} d="{borde}L{x2 + 8} 240V36Z" fill="{GOLD}" fill-opacity=".22"/>'
+            f'<path class="d" {c.entra("traza", 15.4, 2)} pathLength="1" d="{borde}" fill="none" stroke="{GOLD}" stroke-width="2"/>')
     uno = caminos[6]
     body = (grid(x0, 36, 398, 204)
             + f'<path class="d" {c.entra("traza", .3, 4.6, curva="linear")} pathLength="1" d="{poly(past, x0, k)}" fill="none" stroke="{TEXT}" stroke-width="2.2" stroke-linejoin="round"/>'

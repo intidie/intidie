@@ -1,11 +1,15 @@
 <p align="center">
-  <img src="assets/header.svg" width="846" alt="Abraham Olaya: finanzas cuantitativas, ciencia de datos e inteligencia artificial. Estadística, Universidad Nacional de Colombia">
+  <a href="https://intidie.github.io/intidie/"><img src="assets/header.svg" width="846" alt="Abraham Olaya: finanzas cuantitativas, ciencia de datos e inteligencia artificial. Estadística, Universidad Nacional de Colombia"></a>
 </p>
 
 <p align="center">
   <a href="https://www.linkedin.com/in/abraham-olaya-6b5945457/"><img src="https://img.shields.io/badge/LinkedIn-232b36?style=for-the-badge" alt="LinkedIn"></a>
   <a href="mailto:iolayaq@unal.edu.co"><img src="https://img.shields.io/badge/Correo-232b36?style=for-the-badge&logo=maildotru&logoColor=white" alt="Correo"></a>
   <a href="https://www.etoro.com/people/interino"><img src="https://img.shields.io/badge/eToro_·_Popular_Investor-232b36?style=for-the-badge" alt="eToro, Popular Investor"></a>
+</p>
+
+<p align="center">
+  <a href="https://intidie.github.io/intidie/"><b>Abrir las gráficas interactivas</b></a>
 </p>
 
 <p align="center">

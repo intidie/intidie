@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Abraham Olaya · Gráficas interactivas</title>
+<meta name="description" content="Gráficas para mover y probar: proyección de precios, órdenes límite, indicadores técnicos, comparador de precios y montaje de video.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b0f15'/%3E%3Cpath d='M5 25C12 25 11 7 16 7s4 18 11 18' fill='none' stroke='%23e3b341' stroke-width='3'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:dark;--bg:#0b0f15;--panel:#11161e;--line:#232b36;--text:#f0f4f8;--soft:#a9b4c0;--dim:#8792a0;--c:#e3b341}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+main,footer{max-width:1180px;margin:auto;padding:0 clamp(16px,4vw,32px)}
+header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px 32px;padding:44px 0 24px}
+h1{font-size:clamp(34px,6vw,52px);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px}
+h2{font-size:clamp(21px,3vw,28px);line-height:1.2;letter-spacing:-.01em;margin:0 0 6px}
+p{margin:0;color:var(--soft);max-width:68ch}
+a{color:var(--text);text-underline-offset:3px}
+nav{display:flex;flex-wrap:wrap;gap:4px 20px}nav a{padding:10px 0}
+.card{border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:20px;display:flex;flex-direction:column}
+.card>div{padding:20px clamp(16px,3vw,26px)}
+.par{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-bottom:20px}.par .card{margin:0}
+@media(max-width:860px){.par{grid-template-columns:minmax(0,1fr)}}
+canvas{display:block;width:100%;height:230px;background:var(--panel);border-bottom:1px solid var(--line);touch-action:pan-y;cursor:crosshair}
+canvas.g{height:clamp(300px,44vw,430px)}canvas.libre{touch-action:none}
+:focus-visible{outline:2px solid var(--c);outline-offset:2px}canvas:focus-visible{outline-offset:-3px}
+output,.dato{display:block;color:var(--text);font-variant-numeric:tabular-nums;margin-top:12px;min-height:3.1em}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 24px;margin-top:14px;align-items:end}
+.ctl label{flex:1 1 150px;font-size:14px;color:var(--soft)}.ctl label b{float:right;color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+input[type=range]{display:block;width:100%;height:32px;margin:0;accent-color:var(--c);cursor:pointer}
+input[type=text],input[type=number]{width:100%;height:44px;font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:0 12px}
+button{font:inherit;font-weight:600;min-height:44px;padding:0 18px;color:#0b0f15;background:var(--c);border:0;border-radius:8px;cursor:pointer}button:hover{background:#fff}
+.ctl label.chk{flex:none;display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}.chk input{width:20px;height:20px;accent-color:var(--c)}
+.go{margin-top:14px;font-size:15px}
+.tiendas{display:grid;grid-template-columns:auto 1fr 1fr;gap:8px 12px;align-items:center;font-size:14px;color:var(--soft)}
+footer{padding-block:12px 48px;font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div><h1>Abraham Olaya</h1><p>Estadística, Universidad Nacional de Colombia. Estas son mis herramientas en versión para tocar: mueve el cursor o el dedo sobre cada gráfica.</p></div>
+  <nav aria-label="Enlaces"><a href="https://github.com/intidie">GitHub</a><a href="https://www.linkedin.com/in/abraham-olaya-6b5945457/">LinkedIn</a><a href="mailto:iolayaq@unal.edu.co">Correo</a><a href="https://www.etoro.com/people/interino">eToro</a></nav>
+</header>
+
+<section class="card" style="--c:#e3b341">
+  <canvas id="pro" class="g" tabindex="0" role="img" aria-label="Proyección de un precio con su campana de Gauss. Usa las flechas para mover el día y el nivel."></canvas>
+  <div><h2>¿Dónde puede terminar un precio?</h2>
+  <p>Cada línea es un futuro posible y la campana junta todos los finales. Señala un día y un nivel para ver qué tan probable es estar por encima.</p>
+  <output id="pro-o"></output>
+  <div class="ctl">
+    <label>Volatilidad anual <b id="pro-vb"></b><input id="pro-v" type="range" min="8" max="80" value="28"></label>
+    <label>Tendencia anual <b id="pro-mb"></b><input id="pro-m" type="range" min="-40" max="60" value="8"></label>
+    <label>Días hacia adelante <b id="pro-nb"></b><input id="pro-n" type="range" min="20" max="252" value="126"></label>
+    <button id="pro-r">Simular de nuevo</button></div></div>
+</section>
+
+<section class="card" style="--c:#e3b341">
+  <canvas id="niv" class="g" tabindex="0" role="img" aria-label="Velas de precio con una orden límite que puedes subir y bajar con las flechas."></canvas>
+  <div><h2>Niveles de Compra Institucional</h2>
+  <p>Arrastra la línea dorada para elegir a qué precio esperas la compra. La orden vive 63 sesiones, como en mi backtest, y se compara con comprar de una vez.</p>
+  <output id="niv-o"></output>
+  <div class="ctl"><label>Precio de la orden <b id="niv-pb"></b><input id="niv-p" type="range" min="-25" max="0" step=".25" value="-6"></label><button id="niv-r">Otro mercado</button></div>
+  <p class="go">En el backtest real, con 32 acciones y 10 años, se ejecutaron 1.208 de 3.601 órdenes. <a href="https://github.com/intidie/niveles-compra-institucional">Ver el proyecto</a></p></div>
+</section>
+
+<div class="par">
+<section class="card" style="--c:#3fb950">
+  <canvas id="tec" tabindex="0" role="img" aria-label="Precio con media móvil, soportes e indicador RSI."></canvas>
+  <div><h2>Acciones y cripto</h2><p>Cambia los periodos y mira cómo reaccionan la media y el RSI.</p><output id="tec-o"></output>
+  <div class="ctl"><label>Media móvil <b id="tec-sb"></b><input id="tec-s" type="range" min="5" max="60" value="20"></label>
+  <label>Periodo del RSI <b id="tec-rb"></b><input id="tec-r" type="range" min="5" max="30" value="14"></label>
+  <label class="chk"><input id="tec-z" type="checkbox" checked>Soportes y resistencias</label></div>
+  <p class="go"><a href="https://github.com/intidie/acciones-crypto">Ver el proyecto</a></p></div>
+</section>
+
+<section class="card" style="--c:#58a6ff">
+  <canvas id="red" class="libre" role="img" aria-label="Espacio para dibujar una serie y ver su proyección."></canvas>
+  <div><h2>Predicción de acciones</h2><p>Dibuja una línea con el mouse o el dedo y el modelo intenta continuarla.</p><output id="red-o"></output>
+  <div class="ctl"><label>Pasado que mira <b id="red-kb"></b><input id="red-k" type="range" min="2" max="16" value="8"></label><button id="red-r">Serie de ejemplo</button></div>
+  <p class="go">Aquí corre un modelo lineal sencillo; el proyecto usa una red LSTM. <a href="https://github.com/intidie/prediccion-acciones">Ver el proyecto</a></p></div>
+</section>
+
+<section class="card" style="--c:#39c5bb">
+  <canvas id="idc" tabindex="0" role="img" aria-label="Veinte casos de ejemplo: gasto planeado frente a contratado."></canvas>
+  <div><h2>Índice de Desviación Contractual</h2><p>La raya es lo planeado y la barra, lo contratado. Mueve el límite para marcar qué desviaciones revisarías.</p><output id="idc-o"></output>
+  <div class="ctl"><label>Desviación que aceptas <b id="idc-ub"></b><input id="idc-u" type="range" min="0" max="80" value="25"></label><label class="chk"><input id="idc-s" type="checkbox">Ordenar de mayor a menor</label></div>
+  <p class="go">Casos inventados; los datos reales de Bogotá están en el proyecto. <a href="https://github.com/intidie/datajam-bogota-2026-idc">Ver el proyecto</a></p></div>
+</section>
+
+<section class="card" style="--c:#f0625a">
+  <canvas id="pre" role="img" aria-label="Precio por unidad de tres tiendas, de menor a mayor."></canvas>
+  <div><h2>Comparador de precios</h2><p>Escribe precio y contenido: las barras se ordenan por lo que cuesta cada unidad.</p><output id="pre-o"></output>
+  <div class="tiendas" id="pre-t"><span></span><span>Precio (COP)</span><span>Contenido (g o mL)</span></div>
+  <p class="go"><a href="https://github.com/intidie/TALLER1-INTI-OLAYA">Ver el proyecto</a></p></div>
+</section>
+
+<section class="card" style="--c:#f0883e">
+  <canvas id="bro" class="libre" tabindex="0" role="img" aria-label="Línea de tiempo con clips que se pueden mover."></canvas>
+  <div><h2>auto-broll</h2><p>Arrastra los clips para cambiar el montaje, o la regla de arriba para recorrer el video.</p><output id="bro-o"></output>
+  <div class="ctl"><button id="bro-p">Reproducir</button></div>
+  <p class="go"><a href="https://github.com/intidie/deiio">Ver el proyecto</a></p></div>
+</section>
+
+<section class="card" style="--c:#b392f0">
+  <canvas id="laf" role="img" aria-label="Subtítulos palabra por palabra con onda de voz."></canvas>
+  <div><h2>LaFe Tool</h2><p>Escribe una frase y mírala como subtítulo, palabra por palabra.</p>
+  <div class="ctl"><label style="flex-basis:100%">Tu frase<input id="laf-t" type="text" maxlength="90" value="Cada palabra cuenta y llega justo a tiempo"></label>
+  <label>Palabras por minuto <b id="laf-vb"></b><input id="laf-v" type="range" min="80" max="320" value="170"></label><button id="laf-p">Pausar</button></div>
+  <p class="go"><a href="https://github.com/intidie/LaFe-tool/releases/latest">Descargar para Windows</a> o <a href="https://github.com/intidie/LaFe-tool">ver el proyecto</a></p></div>
+</section>
+</div>
+</main>
+<footer><p>Los precios y series de esta página son simulados y no son una recomendación de inversión. Los datos reales son los que se indican como tales.</p></footer>
+
+<script>
+{
+const $=i=>document.getElementById(i),C={bg:'#0b0f15',panel:'#11161e',line:'#232b36',text:'#f0f4f8',soft:'#a9b4c0',dim:'#8792a0',green:'#3fb950',red:'#f0625a',gold:'#e3b341',blue:'#58a6ff',violet:'#b392f0',orange:'#f0883e',teal:'#39c5bb',gris:'#3a434e'};
+const quieto=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const lim=(v,a,b)=>Math.max(a,Math.min(b,v)),num=(v,d=0)=>v.toLocaleString('es-CO',{minimumFractionDigits:d,maximumFractionDigits:d});
+const pct=(v,d=1)=>(v>0?'+':v<0?'−':'')+num(Math.abs(v)*100,d)+' %';
+const azar=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const normal=r=>()=>Math.sqrt(-2*Math.log(1-r()))*Math.cos(2*Math.PI*r());
+const acumulada=z=>{const t=1/(1+.2316419*Math.abs(z)),d=.3989423*Math.exp(-z*z/2),p=d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p};
+const nueva=()=>Math.random()*1e9|0;
+
+// lienzo nítido que se vuelve a dibujar solo cuando algo cambia
+function lienzo(id,pinta){
+  const e=$(id),x=e.getContext('2d'),L={e,x,w:0,h:0,pide(){if(!L.p)L.p=requestAnimationFrame(()=>{L.p=0;if(!L.w)return;const k=devicePixelRatio||1;x.setTransform(k,0,0,k,0,0);x.clearRect(0,0,L.w,L.h);pinta(L)})},
+    pos(ev){const r=e.getBoundingClientRect();return[ev.clientX-r.left,ev.clientY-r.top]}};
+  L.ro=new ResizeObserver(()=>{const k=devicePixelRatio||1;L.w=e.clientWidth;L.h=e.clientHeight;e.width=L.w*k;e.height=L.h*k;L.pide()});L.ro.observe(e);
+  return L}
+const linea=(x,pts,c,g=2)=>{x.beginPath();pts.forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p));x.strokeStyle=c;x.lineWidth=g;x.lineJoin='round';x.stroke()};
+const recta=(x,a,b,c,d,col,dash=[],g=1)=>{x.setLineDash(dash);linea(x,[[a,b],[c,d]],col,g);x.setLineDash([])};
+const caja=(x,a,b,w,h,c,r=3)=>{x.fillStyle=c;x.beginPath();x.roundRect(a,b,w,h,r);x.fill()};
+const letra=(x,s,a,b,c=C.soft,t=13,al='left',p=400)=>{x.font=`${p} ${t}px "Segoe UI",system-ui,sans-serif`;x.fillStyle=c;x.textAlign=al;x.fillText(s,a,b)};
+const punto=(x,a,b,c,r=5)=>{x.beginPath();x.arc(a,b,r,0,7);x.fillStyle=c;x.fill();x.strokeStyle=C.bg;x.lineWidth=2;x.stroke()};
+const rango=(id,f,txt)=>{const e=$(id),b=$(id+'b'),u=()=>{b.textContent=txt(+e.value);f&&f(+e.value)};e.addEventListener('input',u);b.textContent=txt(+e.value);return e};
+const anima=(dur,paso,fin)=>{if(quieto){paso(1);fin&&fin();return}const t0=performance.now();const f=t=>{const k=lim((t-t0)/dur,0,1);paso(k);k<1?requestAnimationFrame(f):fin&&fin()};requestAnimationFrame(f)};
+
+// ---------- proyección con campana ----------
+{
+  const N=60,M=70;let Z,pas,dia=1,niv=.1,ver=quieto?1:0,tocado=false,turno=0;
+  const siembra=()=>{const g=normal(azar(nueva()));Z=Array.from({length:M},()=>{let s=0;return[0,...Array.from({length:N},()=>s+=g())]});let s=0;pas=[0,...Array.from({length:50},()=>s+=g())].map(v=>v-s)};
+  const lee=()=>{const v=$('pro-v').value/100,m=$('pro-m').value/100,n=+$('pro-n').value,T=n/252;return{v,m,n,T,R:.18+1.7*v*Math.sqrt(T)+Math.abs((m-v*v/2)*T)*.6}};
+  const L=lienzo('pro',({x,w,h})=>{
+    const {v,m,n,T,R}=lee(),x0=8,xh=w*.27,xf=w*.78,Y=l=>h/2-l/R*(h/2-14),X=k=>xh+(xf-xh)*k,mu=m-v*v/2;
+    const pasos=[.05,.1,.2,.25,.5,1,2].find(p=>Math.log(1+p)>R/3.6)||2;
+    for(let p=-3;p<=8;p++){const q=p*pasos;if(q<=-1)continue;const y=Y(Math.log(1+q));if(y<12||y>h-8)continue;recta(x,0,y,w,y,C.line);letra(x,q?pct(q,0):'hoy',w-8,y-5,C.dim,12,'right')}
+    x.save();x.beginPath();x.rect(0,0,xf+1,h);x.clip();
+    const cuantos=M*Math.min(1,ver*1.3),avance=ver*1.3;
+    x.globalAlpha=.3;for(let j=0;j<M;j++){const hasta=lim((avance*M-j)/14,0,1)*N;if(hasta<=0)break;const pts=[];for(let i=0;i<=hasta;i++)pts.push([X(i/N),Y(mu*T*i/N+v*Math.sqrt(T/N)*Z[j][i])]);if(pts.length>1)linea(x,pts,C.gold,1.2)}
+    x.globalAlpha=1;linea(x,pas.map((s,i)=>[x0+(xh-x0)*i/50,Y(s*v*Math.sqrt(T/N))]),C.text,2.4);x.restore();
+    // campana del día señalado
+    const t=T*dia,med=mu*t,sd=v*Math.sqrt(t),ancho=(w-xf-(w<600?12:56))*Math.min(1,ver*1.15),B=l=>xf+6+ancho*Math.exp(-(((l-med)/sd)**2)/2);
+    const area=(a,b,c,al)=>{x.beginPath();x.moveTo(xf+6,Y(a));for(let i=0;i<=120;i++){const l=a+(b-a)*i/120;x.lineTo(B(l),Y(l))}x.lineTo(xf+6,Y(b));x.globalAlpha=al;x.fillStyle=c;x.fill();x.globalAlpha=1};
+    area(-R,R,C.gold,.2);if(niv<R)area(Math.max(niv,-R),R,C.gold,.65);
+    const borde=[];for(let i=0;i<=160;i++){const l=-R+2*R*i/160;borde.push([B(l),Y(l)])}linea(x,borde,C.gold,2.2);
+    const yn=Y(niv);recta(x,xh,yn,w,yn,C.text,[5,4]);recta(x,X(dia),10,X(dia),h-10,C.text,[5,4]);punto(x,X(dia),yn,C.text);punto(x,xh,Y(0),C.gold);
+    const p=1-acumulada((niv-med)/sd);
+    $('pro-o').textContent=`En ${Math.max(1,Math.round(n*dia))} días, la probabilidad de estar por encima de ${pct(Math.exp(niv)-1)} es ${num(p*100,0)} %. Nueve de cada diez futuros quedan entre ${pct(Math.exp(med-1.645*sd)-1,0)} y ${pct(Math.exp(med+1.645*sd)-1,0)}.`});
+  const mueve=ev=>{const[a,b]=L.pos(ev),{R}=lee(),xh=L.w*.27,xf=L.w*.78;dia=lim((a-xh)/(xf-xh),.03,1);niv=lim((L.h/2-b)/(L.h/2-14)*R,-R*.97,R*.97);tocado=true;L.pide()};
+  L.e.addEventListener('pointermove',mueve);L.e.addEventListener('pointerdown',mueve);
+  L.e.addEventListener('keydown',ev=>{const k={ArrowLeft:[-.04,0],ArrowRight:[.04,0],ArrowUp:[0,.02],ArrowDown:[0,-.02]}[ev.key];if(!k)return;ev.preventDefault();const{R}=lee();dia=lim(dia+k[0],.03,1);niv=lim(niv+k[1],-R*.97,R*.97);L.pide()});
+  const f=()=>{const{R}=lee();niv=lim(niv,-R*.97,R*.97);L.pide()};
+  rango('pro-v',f,v=>v+' %');rango('pro-m',f,v=>(v>0?'+':'')+String(v).replace('-','−')+' %');rango('pro-n',f,v=>v);
+  const corre=()=>{const yo=++turno;siembra();ver=0;anima(6000,k=>{if(yo===turno){ver=k;L.pide()}})};
+  $('pro-r').onclick=corre;corre();
+}
+
+// ---------- orden límite ----------
+{
+  const H=50,F=63;let V,perfil,ini=1,turno=0,agarra=false,cursor=-1;
+  const crea=semilla=>{const g=normal(azar(semilla));let p=100;V=[];for(let i=0;i<H+F;i++){const o=p,d=i<H?.0012:i<H+22?-.0045:.0035;let alto=o,bajo=o;for(let j=0;j<8;j++){p*=Math.exp(d/8+.016/Math.sqrt(8)*g());alto=Math.max(alto,p);bajo=Math.min(bajo,p)}V.push({o,c:p,alto,bajo,vol:1+Math.abs(g())})}
+    const pas=V.slice(0,H),a=Math.min(...pas.map(v=>v.bajo)),b=Math.max(...pas.map(v=>v.alto)),n=18;perfil=Array.from({length:n},(_,i)=>{const lo=a+(b-a)*i/n,hi=a+(b-a)*(i+1)/n;return{lo,hi,v:pas.reduce((s,q)=>s+q.vol*Math.max(0,Math.min(hi,q.alto)-Math.max(lo,q.bajo))/(q.alto-q.bajo),0)}})};
+  const precio=()=>V[H-1].c*(1+$('niv-p').value/100);
+  const esc=(w,h)=>{const ref=V[H-1].c,a=Math.min(ref*.74,...V.map(v=>v.bajo)),b=Math.max(...V.map(v=>v.alto));return{Y:p=>12+(b-p)/(b-a)*(h-24),P:y=>b-(y-12)/(h-24)*(b-a),X:i=>6+(w*.86-6)*(i+.5)/(H+F),cw:(w*.86-6)/(H+F)}};
+  const L=lienzo('niv',({x,w,h})=>{
+    const{Y,X,cw}=esc(w,h),p=precio(),ref=V[H-1].c,mv=Math.max(...perfil.map(b=>b.v));
+    for(let i=1;i<5;i++)recta(x,0,h*i/5,w,h*i/5,C.line);
+    perfil.forEach(b=>caja(x,w*.87,Y(b.hi)+1,w*.12*b.v/mv,Math.max(1,Y(b.lo)-Y(b.hi)-2),b.v===mv?C.gold:'#2a4a70',2));
+    recta(x,X(H-.5),8,X(H-.5),h-8,C.dim,[3,4]);letra(x,'orden puesta',X(H-.5)-6,h-12,C.dim,12,'right');
+    const ult=Math.round(H+F*ini);let ex=-1;for(let i=H;i<H+F;i++)if(V[i].bajo<=p){ex=i;break}
+    for(let i=0;i<ult;i++){const v=V[i],c=v.c>=v.o?C.green:C.red;x.globalAlpha=i<H?.55:1;recta(x,X(i),Y(v.alto),X(i),Y(v.bajo),c);caja(x,X(i)-cw*.34,Y(Math.max(v.o,v.c)),cw*.68,Math.max(1,Math.abs(Y(v.o)-Y(v.c))),c,.5)}x.globalAlpha=1;
+    recta(x,X(H-.5),Y(p),w*.86,Y(p),C.gold,[],2.5);caja(x,w*.86-10,Y(p)-9,20,18,C.gold,5);recta(x,w*.86-5,Y(p)-3,w*.86+5,Y(p)-3,C.bg,[],1.5);recta(x,w*.86-5,Y(p)+3,w*.86+5,Y(p)+3,C.bg,[],1.5);
+    const fin=V[H+F-1].c,listo=ex>=0&&ex<ult;if(listo){const e=Math.min(V[ex].o,p);punto(x,X(ex),Y(e),C.gold,7);punto(x,X(ex),Y(e),C.text,3)}
+    if(cursor>=0&&cursor<ult){const v=V[cursor];recta(x,X(cursor),8,X(cursor),h-8,C.soft,[3,4]);const s=`Abre ${num(v.o,1)}  cierra ${num(v.c,1)}`,a=lim(X(cursor),75,w-80);caja(x,a-72,8,144,24,C.bg,5);letra(x,s,a,24,C.text,12,'center')}
+    $('niv-pb').textContent=`${num(p,1)} (${pct(p/ref-1)})`;
+    $('niv-o').textContent=ini<1?'Pasan las sesiones…':ex<0?`El precio nunca bajó hasta ${num(p,1)}: la orden no se ejecutó. Comprando de una vez, el resultado era ${pct(fin/ref-1)}.`:`Se ejecutó ${ex-H+1} ${ex-H+1===1?'sesión':'sesiones'} después, a ${num(Math.min(V[ex].o,p),1)}. Resultado al final: ${pct(fin/Math.min(V[ex].o,p)-1)}. Comprando de una vez: ${pct(fin/ref-1)}.`});
+  const pon=y=>{const{P}=esc(L.w,L.h);$('niv-p').value=(P(y)/V[H-1].c-1)*100;L.pide()};
+  L.e.addEventListener('pointerdown',ev=>{const[,y]=L.pos(ev),{Y}=esc(L.w,L.h);if(Math.abs(y-Y(precio()))<28||ev.pointerType==='mouse'){agarra=true;L.e.setPointerCapture(ev.pointerId);pon(y)}});
+  L.e.addEventListener('pointermove',ev=>{const[a,y]=L.pos(ev),{X,cw,Y}=esc(L.w,L.h);cursor=agarra?-1:lim(Math.round((a-X(0))/cw),-1,H+F-1);L.e.style.cursor=agarra||Math.abs(y-Y(precio()))<12?'ns-resize':'crosshair';agarra?pon(y):L.pide()});
+  // con el dedo sobre la línea se arrastra; en el resto, la página se desplaza
+  L.e.addEventListener('touchstart',ev=>{const t=ev.touches[0],[,y]=L.pos(t);if(Math.abs(y-esc(L.w,L.h).Y(precio()))<28)ev.preventDefault()},{passive:false});
+  for(const n of['pointerup','pointercancel'])L.e.addEventListener(n,()=>{agarra=false});L.e.addEventListener('pointerleave',()=>{cursor=-1;L.pide()});
+  L.e.addEventListener('keydown',ev=>{const d={ArrowUp:.5,ArrowDown:-.5}[ev.key];if(!d)return;ev.preventDefault();$('niv-p').value=+$('niv-p').value+d;L.pide()});
+  $('niv-p').addEventListener('input',()=>L.pide());
+  const corre=s=>{const yo=++turno;crea(s);cursor=-1;anima(7000,k=>{if(yo===turno){ini=k;L.pide()}})};$('niv-r').onclick=()=>corre(nueva());corre(21);
+}
+
+// ---------- indicadores ----------
+{
+  const N=170,g=normal(azar(8)),P=[];let p=100;for(let i=0;i<N;i++){p*=Math.exp(.0006+.004*Math.sin(i/13)+.013*g());P.push(p)}let cur=N-1;
+  const rsi=n=>{let a=0,b=0;return P.map((v,i)=>{if(!i)return null;const d=v-P[i-1];a+=(Math.max(d,0)-a)/n;b+=(Math.max(-d,0)-b)/n;return i<n?null:100-100/(1+a/(b||1e-9))})};
+  const L=lienzo('tec',({x,w,h})=>{
+    const s=+$('tec-s').value,R=rsi(+$('tec-r').value),S=P.map((_,i)=>i<s-1?null:P.slice(i-s+1,i+1).reduce((a,b)=>a+b)/s),a=Math.min(...P),b=Math.max(...P),h1=h*.64,X=i=>10+(w-20)*i/(N-1),Y=v=>12+(b-v)/(b-a)*(h1-20),Yr=v=>h-10-v/100*(h-h1-18);
+    if($('tec-z').checked)for(let i=8;i<N-8;i++){const v=P.slice(i-8,i+9),m=P[i]===Math.min(...v),M=P[i]===Math.max(...v);if(m||M){x.globalAlpha=.7;recta(x,X(i),Y(P[i]),Math.min(w,X(i)+70),Y(P[i]),m?C.green:C.red,[4,3],1.5);x.globalAlpha=1}}
+    linea(x,P.map((v,i)=>[X(i),Y(v)]),C.text,1.8);linea(x,S.map((v,i)=>[X(i),v&&Y(v)]).filter(q=>q[1]!=null),C.green,2.4);
+    recta(x,0,h1,w,h1,C.line);for(const v of[30,70]){recta(x,0,Yr(v),w,Yr(v),C.gris,[3,4]);letra(x,v,w-6,Yr(v)-3,C.dim,12,'right')}
+    linea(x,R.map((v,i)=>[X(i),v==null?null:Yr(v)]).filter(q=>q[1]!=null),C.gold,1.8);
+    recta(x,X(cur),6,X(cur),h-6,C.soft,[3,4]);punto(x,X(cur),Y(P[cur]),C.text,4);if(S[cur])punto(x,X(cur),Y(S[cur]),C.green,4);if(R[cur]!=null)punto(x,X(cur),Yr(R[cur]),C.gold,4);
+    const r=R[cur];$('tec-o').textContent=`Día ${cur+1}: precio ${num(P[cur],1)}`+(S[cur]?`, media ${num(S[cur],1)}`:'')+(r==null?'.':`, RSI ${num(r,0)}${r>70?' (sobrecompra)':r<30?' (sobreventa)':''}.`)});
+  const m=ev=>{cur=lim(Math.round((L.pos(ev)[0]-10)/(L.w-20)*(N-1)),0,N-1);L.pide()};L.e.addEventListener('pointermove',m);L.e.addEventListener('pointerdown',m);
+  L.e.addEventListener('keydown',ev=>{const d={ArrowLeft:-1,ArrowRight:1}[ev.key];if(d){ev.preventDefault();cur=lim(cur+d,0,N-1);L.pide()}});
+  rango('tec-s',()=>L.pide(),v=>v+' días');rango('tec-r',()=>L.pide(),v=>v+' días');$('tec-z').onchange=()=>L.pide();
+}
+
+// ---------- dibuja y proyecta ----------
+{
+  const N=64,F=30;let S,pinta=false,sale=1,ult=-1,turno=0;
+  const ejemplo=()=>{const g=normal(azar(nueva())),a=8+Math.random()*8;S=Array.from({length:N},(_,i)=>.5+.2*Math.sin(i/a*2.2)+(i/N-.5)*.25+.012*g());suelta()};
+  // regresión lineal regularizada sobre los k valores anteriores
+  const ajusta=k=>{const A=Array.from({length:k+1},()=>Array(k+2).fill(0));for(let t=k;t<N;t++){const f=[1,...S.slice(t-k,t)];for(let i=0;i<=k;i++){for(let j=0;j<=k;j++)A[i][j]+=f[i]*f[j];A[i][k+1]+=f[i]*S[t]}}for(let i=0;i<=k;i++)A[i][i]+=.002;
+    for(let i=0;i<=k;i++){let p=i;for(let r=i+1;r<=k;r++)if(Math.abs(A[r][i])>Math.abs(A[p][i]))p=r;[A[i],A[p]]=[A[p],A[i]];for(let r=0;r<=k;r++)if(r!==i){const q=A[r][i]/A[i][i];for(let c=i;c<=k+1;c++)A[r][c]-=q*A[i][c]}}
+    const b=A.map((f,i)=>f[k+1]/f[i]),pre=v=>b[0]+v.reduce((s,q,i)=>s+q*b[i+1],0);let e=0;for(let t=k;t<N;t++)e+=(S[t]-pre(S.slice(t-k,t)))**2;const V=[...S];for(let i=0;i<F;i++)V.push(lim(pre(V.slice(-k)),-.5,1.5));return{f:V.slice(N-1),sd:Math.sqrt(e/(N-k))}};
+  const L=lienzo('red',({x,w,h})=>{const k=+$('red-k').value,X=i=>10+(w-20)*i/(N+F-1),Y=v=>h-14-v*(h-28),xh=X(N-1);
+    x.globalAlpha=.16;caja(x,X(N-k),10,xh-X(N-k),h-20,C.blue,4);x.globalAlpha=1;recta(x,xh,8,xh,h-8,C.dim,[3,4]);
+    if(!pinta){const{f,sd}=ajusta(k),n=Math.max(2,Math.ceil(f.length*sale)),v=f.slice(0,n);x.beginPath();v.forEach((q,i)=>x.lineTo(X(N-1+i),Y(q+1.645*sd*Math.sqrt(i))));for(let i=n-1;i>=0;i--)x.lineTo(X(N-1+i),Y(v[i]-1.645*sd*Math.sqrt(i)));x.globalAlpha=.2;x.fillStyle=C.blue;x.fill();x.globalAlpha=1;linea(x,v.map((q,i)=>[X(N-1+i),Y(q)]),C.blue,2.6);punto(x,X(N+n-2),Y(v[n-1]),C.blue);
+      const d=f[F]-S[N-1];$('red-o').textContent=`La proyección ${Math.abs(d)<.03?'se queda casi igual':d>0?'sube':'baja'}. La banda se abre porque el error se acumula en cada paso.`}else $('red-o').textContent='Suelta para ver la proyección.';
+    linea(x,S.map((v,i)=>[X(i),Y(v)]),C.text,2.2);letra(x,'dibuja aquí',14,24,C.dim,13)});
+  const suelta=()=>{const yo=++turno;pinta=false;anima(1800,k=>{if(yo===turno){sale=k;L.pide()}})};
+  const traza=ev=>{const[a,b]=L.pos(ev),i=lim(Math.round((a-10)/(L.w-20)*(N+F-1)),0,N-1),v=lim((L.h-14-b)/(L.h-28),0,1);if(ult<0||ult===i)S[i]=v;else{const d=Math.sign(i-ult),v0=S[ult];for(let j=ult+d;j!==i+d;j+=d)S[j]=v0+(v-v0)*(j-ult)/(i-ult)}ult=i;L.pide()};
+  L.e.addEventListener('pointerdown',ev=>{pinta=true;turno++;ult=-1;L.e.setPointerCapture(ev.pointerId);traza(ev)});L.e.addEventListener('pointermove',ev=>pinta&&traza(ev));
+  for(const n of['pointerup','pointercancel'])L.e.addEventListener(n,()=>pinta&&suelta());
+  rango('red-k',()=>L.pide(),v=>v+' puntos');$('red-r').onclick=ejemplo;ejemplo();
+}
+
+// ---------- desviación ----------
+{
+  const r=azar(12),D=Array.from({length:20},(_,i)=>{const p=30+60*r();return{n:i+1,p,c:p*(r()<.25?1.3+.6*r():.75+.45*r()),pos:i}});let sel=4,turno=0;
+  const L=lienzo('idc',({x,w,h})=>{const u=$('idc-u').value/100,a=(w-20)/20,Y=v=>h-28-v/150*(h-44);
+    for(const d of D){const X=10+d.pos*a,des=d.c/d.p-1,fuera=Math.abs(des)>u;if(d===D[sel])caja(x,X,6,a,h-12,C.line,5);caja(x,X+a*.2,Y(d.c),a*.6,h-28-Y(d.c),fuera?C.teal:C.gris,2);recta(x,X+a*.08,Y(d.p),X+a*.92,Y(d.p),C.text,[],2.5);if(w>460||d.n%2)letra(x,d.n,X+a/2,h-11,C.dim,12,'center')}
+    const s=D[sel],n=D.filter(d=>Math.abs(d.c/d.p-1)>u).length;$('idc-o').textContent=`Caso ${s.n}: planeó ${num(s.p)} y contrató ${num(s.c)} millones (${pct(s.c/s.p-1,0)}). Pasan tu límite ${n} de 20.`});
+  const m=ev=>{const k=lim(Math.floor((L.pos(ev)[0]-10)/((L.w-20)/20)),0,19);sel=D.findIndex(d=>Math.round(d.pos)===k);if(sel<0)sel=0;L.pide()};L.e.addEventListener('pointermove',m);L.e.addEventListener('pointerdown',m);
+  L.e.addEventListener('keydown',ev=>{const d={ArrowLeft:-1,ArrowRight:1}[ev.key];if(!d)return;ev.preventDefault();const k=lim(Math.round(D[sel].pos)+d,0,19);sel=Math.max(0,D.findIndex(q=>Math.round(q.pos)===k));L.pide()});
+  rango('idc-u',()=>L.pide(),v=>'±'+v+' %');
+  $('idc-s').onchange=e=>{const yo=++turno,o=[...D];if(e.target.checked)o.sort((a,b)=>b.c/b.p-a.c/a.p);const de=D.map(d=>d.pos),a=D.map(d=>o.indexOf(d));anima(700,k=>{if(yo!==turno)return;const q=1-(1-k)**3;D.forEach((d,i)=>d.pos=de[i]+(a[i]-de[i])*q);L.pide()})};
+}
+
+// ---------- comparador ----------
+{
+  const T=[['A',18900,150],['B',24500,250],['C',15900,100]].map(([n,p,c],i)=>({n,p,c,y:i,v:0}));let turno=0;
+  const L=lienzo('pre',({x,w,h})=>{const m=Math.max(1,...T.map(t=>t.v)),o=[...T].filter(t=>t.v>0).sort((a,b)=>a.v-b.v)[0];for(const t of T){const y=26+t.y*62;letra(x,'Tienda '+t.n,16,y+25,t===o?C.text:C.soft,14,'left',600);if(!t.v)continue;const a=(w-190)*t.v/m;caja(x,88,y,a,38,t===o?C.red:C.gris,5);letra(x,'$ '+num(t.v,1),88+a+10,y+25,C.text,14)}});
+  const calc=()=>{const yo=++turno,de=T.map(t=>[t.y,t.v]),v=T.map(t=>t.p>0&&t.c>0?t.p/t.c:0),o=T.map((_,i)=>i).sort((a,b)=>(v[a]||1e12)-(v[b]||1e12)),ok=o.filter(i=>v[i]);
+    $('pre-o').textContent=ok.length<2?'Escribe precio y contenido de al menos dos tiendas.':`La tienda ${T[o[0]].n} sale mejor: ${num(v[o[0]],1)} pesos por unidad, ${num((1-v[o[0]]/v[ok[ok.length-1]])*100,0)} % menos que la más cara.`;
+    anima(700,k=>{if(yo!==turno)return;const q=1-(1-k)**3;T.forEach((t,i)=>{t.y=de[i][0]+(o.indexOf(i)-de[i][0])*q;t.v=de[i][1]+(v[i]-de[i][1])*q});L.pide()})};
+  for(const t of T){const s=document.createElement('span');s.textContent='Tienda '+t.n;$('pre-t').append(s);for(const[k,q]of[['p','Precio'],['c','Contenido']]){const e=document.createElement('input');e.type='number';e.min=0;e.id=`pre-${k}${t.n}`;e.value=t[k];e.setAttribute('aria-label',`${q} en la tienda ${t.n}`);e.oninput=()=>{t[k]=+e.value;calc()};$('pre-t').append(e)}}calc();
+}
+
+// ---------- montaje ----------
+{
+  const DUR=16,K=[['Foto',C.blue,0,.2,3.4],['Mapa',C.blue,0,5,4],['Gráfica',C.blue,0,10.5,4.5],['GIF',C.orange,1,2,2.8],['Meme',C.orange,1,8,3],['Texto',C.violet,2,.5,5],['Texto',C.violet,2,9.5,5.5]].map(([n,c,f,t,d])=>({n,c,f,t,d}));let cab=3,va=!quieto,toma=null,ant=0;
+  const L=lienzo('bro',({x,w,h})=>{const X=t=>12+(w-24)*t/DUR,al=(h-54)/4;for(let s=0;s<=DUR;s+=2){recta(x,X(s),6,X(s),14,C.dim);if(s%4===0&&s<DUR)letra(x,s+' s',X(s)+4,17,C.dim,12)}
+    for(let f=0;f<4;f++)caja(x,12,30+f*al,w-24,al-6,C.line,4);
+    for(const k of K){const act=cab>=k.t&&cab<k.t+k.d;x.globalAlpha=act?1:.6;caja(x,X(k.t),30+k.f*al,X(k.d)-12,al-6,k.c,4);x.globalAlpha=1;x.save();x.beginPath();x.rect(X(k.t),0,X(k.d)-16,h);x.clip();letra(x,k.n,X(k.t)+8,30+k.f*al+(al-6)/2+5,C.bg,13,'left',700);x.restore()}
+    const n=Math.floor((w-24)/5);for(let i=0;i<n;i++){const t=i/n*DUR,a=4+(al-14)*Math.abs(Math.sin(i*.5)*Math.cos(i*.13));x.globalAlpha=t<=cab?1:.35;caja(x,13+i*5,30+3*al+(al-6-a)/2,3,a,C.green,1.5)}x.globalAlpha=1;
+    recta(x,X(cab),4,X(cab),h-4,C.text,[],2);x.beginPath();x.moveTo(X(cab)-7,3);x.lineTo(X(cab)+7,3);x.lineTo(X(cab),14);x.fillStyle=C.text;x.fill();
+    const v=K.filter(k=>cab>=k.t&&cab<k.t+k.d).map(k=>k.n.toLowerCase());$('bro-o').textContent=`Segundo ${num(cab,1)}: ${v.length?'en pantalla, '+v.join(' + '):'solo se oye la voz'}.`});
+  const seg=a=>(a-12)/(L.w-24)*DUR,clip=(a,b)=>{const f=Math.floor((b-30)/((L.h-54)/4)),t=seg(a);return b<30?null:K.find(k=>k.f===f&&t>=k.t&&t<=k.t+k.d)};
+  L.e.addEventListener('pointerdown',ev=>{const[a,b]=L.pos(ev),k=clip(a,b);L.e.setPointerCapture(ev.pointerId);toma=k?{k,d:seg(a)-k.t}:{};if(!k){pausa(false);cab=lim(seg(a),0,DUR)}L.pide()});
+  L.e.addEventListener('pointermove',ev=>{const[a,b]=L.pos(ev);if(!toma){L.e.style.cursor=clip(a,b)?'grab':'ew-resize';return}if(toma.k){const k=toma.k,otros=K.filter(o=>o!==k&&o.f===k.f),t=lim(seg(a)-toma.d,0,DUR-k.d);if(!otros.some(o=>t<o.t+o.d&&t+k.d>o.t))k.t=t;L.e.style.cursor='grabbing'}else cab=lim(seg(a),0,DUR);L.pide()});
+  for(const n of['pointerup','pointercancel'])L.e.addEventListener(n,()=>{toma=null});
+  L.e.addEventListener('keydown',ev=>{const d={ArrowLeft:-.25,ArrowRight:.25}[ev.key];if(d){ev.preventDefault();pausa(false);cab=lim(cab+d,0,DUR);L.pide()}});
+  const paso=t=>{if(!va)return;cab+=Math.min(.1,(t-ant)/1000);ant=t;if(cab>DUR)cab=0;L.pide();requestAnimationFrame(paso)};
+  const pausa=v=>{const antes=va;va=v;$('bro-p').textContent=v?'Pausar':'Reproducir';if(v&&!antes){ant=performance.now();requestAnimationFrame(paso)}};
+  $('bro-p').onclick=()=>pausa(!va);va=false;pausa(!quieto);
+}
+
+// ---------- subtítulos ----------
+{
+  let t=0,va=false,ant=0;
+  const L=lienzo('laf',({x,w,h})=>{const P=$('laf-t').value.trim().toUpperCase().split(/\s+/).filter(Boolean),tam=lim(w/15,20,34);x.font=`800 ${tam}px "Segoe UI",system-ui,sans-serif`;
+    const grupos=[];let g=[],an=0;P.forEach((p,i)=>{const a=x.measureText(p).width+20;if(g.length&&(g.length===3||an+a>w-32)){grupos.push(g);g=[];an=0}g.push({p,a,i});an+=a+5});if(g.length)grupos.push(g);
+    const act=P.length?Math.floor(t)%P.length:0,G=grupos.find(q=>q.some(o=>o.i===act))||[];let a=(w-G.reduce((s,o)=>s+o.a+5,-5))/2;
+    for(const o of G){if(o.i<=act){const k=o.i===act?Math.min(1,(t%1)*5):1,e=quieto?1:.8+.2*k,al=tam*1.6;x.save();x.translate(a+o.a/2,70);x.scale(e,e);x.font=`800 ${Math.min(tam,tam*(w-32)/o.a)}px "Segoe UI",system-ui,sans-serif`;x.fillStyle=o.i===act?C.violet:'#fff';x.fillRect(-o.a/2,-al/2,o.a,al);x.fillStyle=C.bg;x.textAlign='center';x.fillText(o.p,0,tam*.35);x.restore()}a+=o.a+5}
+    const n=Math.floor((w-40)/7),f=P.length?1-(t%1)*.65:0;for(let i=0;i<n;i++){const z=4+58*f*Math.abs(Math.sin(i*.42+t*3)*Math.cos(i*.17-t*2));caja(x,20+i*7,165-z/2,4,z,C.violet,2)}});
+  const paso=q=>{if(!va)return;t+=Math.min(.1,(q-ant)/1000)*$('laf-v').value/60;ant=q;L.pide();requestAnimationFrame(paso)};
+  const pon=v=>{const antes=va;va=v;$('laf-p').textContent=v?'Pausar':'Reproducir';if(v&&!antes){ant=performance.now();requestAnimationFrame(paso)}};
+  $('laf-p').onclick=()=>pon(!va);$('laf-t').oninput=()=>{t=0;L.pide()};rango('laf-v',null,v=>v);pon(!quieto);
+}
+}
+</script>
+</body>
+</html>
